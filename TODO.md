@@ -38,8 +38,6 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 ## Jira and design reconciliation
 
 - 2026-10-20 eagle-public: PUBLIC-136: no ticket owns how the home page is put together. Raise one story.
-- 2026-10-20 eagle-public: PUBLIC-32 also asked for upcoming periods; the home rail does not list them, they are reached through the `/search` comment periods tab. Confirm with the business that this is enough.
-- 2026-10-20 eagle-public: PUBLIC-31 asked for cards that expand in place with three buttons each; the page has a reader dialog. Record that the ask was set aside.
 - 2026-10-20 eagle-public: PUBLIC-158 asks for a homepage map; the home page has a slim Map Explorer band linking to `/projects`. Confirm it satisfies the ticket or keep it open.
 - 2026-10-20 eagle-public: PUBLIC-146: the ticket asks Geoff whether the home rail rows are exempt from the display grid contract. If they are not, move them onto the grid.
 - 2026-10-22 eagle-public: PUBLIC-163 C&E to confirm phone 250-387-0131 (constants.ts); chase via Carly Greene Hill (Comms).
@@ -59,7 +57,6 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 
 ## Parity harness
 
-- 2026-09-24 eagle-public: `e2e/parity/unified-search/reference/manifest.json`: all 30 entries were backfilled from the committed PNGs, so the height check is circular. Replace the manifest on the next full recapture.
 - 2026-09-24 eagle-public: `07-search-help-modal` reference capture fails `helpDialog is modal (top layer)` at 924 and 400 because the prototype never calls `showModal`. Decide in `states.ts` whether that check applies to the prototype.
 
 ## Projects and maps
