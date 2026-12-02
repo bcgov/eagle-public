@@ -35,15 +35,6 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 - 2026-10-20 eagle-public: Check on test that `documents/<id>/download#page=N` keeps the `#page=` fragment through the presigned redirect, so passage links open the PDF at that page.
 - 2026-10-20 eagle-public: `pages/search/types/activities.tsx`: a stored link whose last segment has no file extension is named "Attached document" where it used to show the segment.
 
-## Parity harness
-
-
-## Projects and maps
-
-
-## Extended project pages
-
-
 ## Cleanup
 
 - 2026-10-20 eagle-public: `config/config.ts:216,220`: `surveyUrl()` and `showSurveyBanner()` have no consumer. Decide if the survey returns; if not, delete both and the `SURVEY_URL` and `SHOW_SURVEY_BANNER` keys.
