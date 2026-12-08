@@ -3,7 +3,8 @@
 Status: Accepted
 Date: 2026-09-01
 
-The library comparison lives once, in `eagle-demi/docs/map-technology.md`. This page
+The map library decision lives once, on the documentation site page
+`/demi/decisions/adr-016-map-technology/`. This page
 covers eagle-public's own map.
 
 ## Stack
