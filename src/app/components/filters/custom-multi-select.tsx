@@ -8,8 +8,6 @@ interface CustomMultiSelectProps {
   selected: CustomMultiSelectOption[];
   bindLabel?: string;
   groupBy?: string | null;
-  /** A group's heading from its `groupBy` value, '' included. Without it the value is the heading. */
-  groupLabel?: (name: string) => string;
   placeholder?: string;
   disabled?: boolean;
   onChange: (selected: CustomMultiSelectOption[]) => void;
@@ -35,7 +33,6 @@ export function CustomMultiSelect({
   selected,
   bindLabel = 'label',
   groupBy = null,
-  groupLabel,
   placeholder = 'Select items',
   disabled = false,
   onChange,
@@ -247,7 +244,7 @@ export function CustomMultiSelect({
 
             {groupedItems.map((group) => {
               if (group.items.length === 0) return null;
-              const heading = groupBy ? (groupLabel ? groupLabel(group.name) : group.name) : '';
+              const heading = groupBy ? group.name : '';
               const headingId = `${groupIdBase}-group-${String(group.name).replace(/[^\w-]/g, '_')}`;
               return (
                 <div
