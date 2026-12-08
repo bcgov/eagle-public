@@ -4,13 +4,13 @@ Public web app for EPIC: React 19, Vite, TypeScript, react-router and TanStack Q
 
 ## Documentation
 
-All documentation has been consolidated in the [Eagle Documentation Wiki](https://github.com/bcgov/eagle-dev-guides/wiki):
+The EAO documentation site holds the guides for this repository: https://docs-prod-fghdb3gjf6cehmdk.a01.azurefd.net (IDIR sign-in required). Pages:
 
-* **[Architecture Overview](https://github.com/bcgov/eagle-dev-guides/wiki/Architecture-Overview)** - System components and request flow
-* **[Configuration Management](https://github.com/bcgov/eagle-dev-guides/wiki/Configuration-Management)** - runtime config pattern and environment variables
-* **[Deployment Pipeline](https://github.com/bcgov/eagle-dev-guides/wiki/Deployment-Pipeline)** - CI/CD workflows and procedures
-* **[Local Development](https://github.com/bcgov/eagle-dev-guides/wiki/Local-Development)** - Setting up your development environment
-* **[Troubleshooting](https://github.com/bcgov/eagle-dev-guides/wiki/Troubleshooting)** - Common issues and solutions
+* `/platform/` - System components and request flow
+* `/platform/configuration-management/` - runtime config pattern and environment variables
+* `/platform/deployment-pipeline/` - CI/CD workflows and procedures
+* `/platform/local-development/` - Setting up your development environment
+* `/platform/troubleshooting/` - Common issues and solutions
 
 **Environments:**
 - Test: https://test.projects.eao.gov.bc.ca
@@ -48,7 +48,7 @@ gh workflow run "Deploy eagle-public to Azure staging" --ref v3.0.0-beta.1 -f ve
 ```
 
 When a change earns a next line, how prod fixes flow between the lines, and the cutover steps:
-[Eagle Public Release Lines](https://github.com/bcgov/eagle-dev-guides/wiki/Eagle-Public-Release-Lines).
+`/eagle-public/release-lines/` on the documentation site.
 
 `ACCESS_GATE: true` in `/demi-search/config` puts a password curtain over the site. It is a courtesy
 screen for a not-yet-launched environment, not an access control: the unlock is a flag in the
@@ -89,9 +89,8 @@ targets.
 | `NOTIFY_API_TARGET` | eagle-notify API origin, no path |
 | `API_LOCATION` | One deployed edge, such as `https://<host>`, for parity runs; its nginx adds `/api` |
 
-Hosts for each environment are on the
-[Frontend Environment Targets](https://github.com/bcgov/eagle-dev-guides/wiki/Frontend-Environment-Targets)
-wiki page. You can set `API_LOCATION` in `.env.local` or the shell:
+Hosts for each environment are on the documentation site page
+`/platform/frontend-environment-targets/`. You can set `API_LOCATION` in `.env.local` or the shell:
 `API_LOCATION=https://<host> yarn start`. `API_LOCATION` in `src/env.js` does not change any
 proxy target, and nothing proxies `/api` or `/eagle-search`.
 
