@@ -19,8 +19,8 @@ The EAO documentation site holds the guides for this repository: https://docs-pr
 ## Deployment
 
 Test and prod serve this app as a static bundle from an Azure Storage `$web` container behind
-Azure Front Door. eao-nginx (rproxy) sits in front of Front Door, so `/demi-search`, `/demi-projects`
-and `/admin/` stay same-origin. There are no containers and no Helm charts.
+Azure Front Door. Front Door routes `/demi-search`, `/demi-projects` and `/admin/` to their own
+origins, so they stay same-origin. There are no containers and no Helm charts.
 
 Deploys run from a release tag, never a branch. Cut the tag first, then deploy:
 
