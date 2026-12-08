@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { AdvancedFilters } from './advanced-filters';
 import type { AdvancedField, FilterValues } from './types';
 
@@ -28,6 +29,30 @@ function setup(values: FilterValues = {}, open = true) {
   );
   const view = render(panel(values));
   return { onChange, view, applyValues: (applied: FilterValues) => view.rerender(panel(applied)) };
+}
+
+/** The panel as the page runs it: its changes come back as values, and others can set them too. */
+function AppliedPanel({ onChange }: { onChange?: (id: string, value: string | null) => void }) {
+  const [values, setValues] = useState<FilterValues>({ datePostedStart: '2025-06-01' });
+  return (
+    <div className="display-grid">
+      <button type="button" onClick={() => setValues({ datePostedStart: '2023-05-05' })}>
+        Dated link
+      </button>
+      <button type="button" onClick={() => setValues({})}>
+        Clear all
+      </button>
+      <AdvancedFilters
+        fields={fields}
+        values={values}
+        onChange={(id, value) => {
+          onChange?.(id, value);
+          setValues(({ [id]: _, ...rest }) => (value === null ? rest : { ...rest, [id]: value }));
+        }}
+        open
+      />
+    </div>
+  );
 }
 
 function dateBox(name: string) {
@@ -107,6 +132,46 @@ describe('AdvancedFilters', () => {
     expect(dateBox('Posted to')).toHaveValue('');
     expect(dateBox('Posted from')).toHaveValue('');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'the keyboard',
+      async (user: UserEvent) => {
+        await user.click(dateBox('Posted from'));
+        await user.keyboard('{Control>}a{/Control}{Backspace}');
+      },
+    ],
+    [
+      'its Clear button',
+      (user: UserEvent) => user.click(screen.getByRole('button', { name: 'Clear Posted from' })),
+    ],
+  ])('keeps focus in the only applied date when %s empties it', async (_how, empty) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<AppliedPanel onChange={onChange} />);
+
+    await empty(user);
+    expect(onChange).toHaveBeenLastCalledWith('datePostedStart', null);
+    expect(dateBox('Posted from')).toHaveFocus();
+
+    await user.keyboard('2024-01-15');
+    expect(onChange).toHaveBeenLastCalledWith('datePostedStart', '2024-01-15');
+    expect(dateBox('Posted from')).toHaveValue('2024-01-15');
+  });
+
+  it('still drops a never-parsed date on Clear all after the panel once emptied itself', async () => {
+    const user = userEvent.setup();
+    render(<AppliedPanel />);
+
+    await user.clear(dateBox('Posted from'));
+    // Not typed in the panel: only a refill from outside leaves the panel's own state untouched.
+    await user.click(screen.getByRole('button', { name: 'Dated link' }));
+    await user.type(dateBox('Posted to'), '2025-0');
+    expect(dateBox('Posted from')).toHaveValue('2023-05-05');
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+
+    expect(dateBox('Posted to')).toHaveValue('');
   });
 
   it('emits true when a toggle is turned on', async () => {

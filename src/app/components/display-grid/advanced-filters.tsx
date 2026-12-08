@@ -68,14 +68,21 @@ function PanelText({
  */
 export function AdvancedFilters({ fields, values, onChange, open }: AdvancedFiltersProps) {
   const headingId = useId();
-  /* A part-typed date holds no value, so Clear all cannot reach it through `values`. Emptying the
-     whole set remounts the date fields instead, or one would keep its error with no filter left. */
+  /* Clear all cannot reach a part-typed date through `values`, so a set emptied from outside
+     remounts the date fields. One emptied from this panel does not: that would drop focus. */
   const count = Object.keys(values).length;
   const [lastCount, setLastCount] = useState(count);
   const [generation, setGeneration] = useState(0);
+  const [emptiedHere, setEmptiedHere] = useState(false);
   if (count !== lastCount) {
     setLastCount(count);
-    if (count === 0) setGeneration((current) => current + 1);
+    if (count === 0 && !emptiedHere) setGeneration((current) => current + 1);
+    setEmptiedHere(false);
+  }
+
+  function change(id: string, value: string | null): void {
+    setEmptiedHere(value === null && count === 1 && values[id] != null);
+    onChange(id, value);
   }
 
   return (
@@ -107,7 +114,7 @@ export function AdvancedFilters({ fields, values, onChange, open }: AdvancedFilt
                   <input
                     type="checkbox"
                     checked={asText(values[field.id]) === 'true'}
-                    onChange={(event) => onChange(field.id, event.target.checked ? 'true' : null)}
+                    onChange={(event) => change(field.id, event.target.checked ? 'true' : null)}
                   />
                 </span>
               </label>
@@ -122,7 +129,7 @@ export function AdvancedFilters({ fields, values, onChange, open }: AdvancedFilt
                 label={field.label}
                 hint={field.hint}
                 value={asText(values[field.id])}
-                onChange={(next) => onChange(field.id, next)}
+                onChange={(next) => change(field.id, next)}
               />
             );
           }
@@ -139,7 +146,7 @@ export function AdvancedFilters({ fields, values, onChange, open }: AdvancedFilt
                   aria-labelledby={labelId}
                   aria-describedby={hintId}
                   value={asText(values[field.id])}
-                  onChange={(event) => onChange(field.id, event.target.value || null)}
+                  onChange={(event) => change(field.id, event.target.value || null)}
                 >
                   <option value="">All</option>
                   {hasActs(options)
@@ -160,7 +167,7 @@ export function AdvancedFilters({ fields, values, onChange, open }: AdvancedFilt
               key={field.id}
               field={field}
               value={asText(values[field.id])}
-              onChange={onChange}
+              onChange={change}
             />
           );
         })}

@@ -85,6 +85,21 @@ describe('DatePicker', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(FORMAT_ERROR);
   });
 
+  it('holds the error back on a second visit too, after the field was left empty', async () => {
+    const user = userEvent.setup();
+    renderPicker();
+
+    await user.click(input());
+    await user.tab();
+    await user.type(input(), '2');
+    expect(input()).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.tab();
+
+    expect(screen.getByRole('alert')).toHaveTextContent(FORMAT_ERROR);
+  });
+
   it('applies an emptied field as no date', async () => {
     const user = userEvent.setup();
     const { onChange } = renderPicker('2024-01-15');
@@ -106,6 +121,42 @@ describe('DatePicker', () => {
 
     expect(input()).toHaveValue('2023-05-05');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps what was typed since when its own emptying comes back late', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPicker('2024-01-15');
+
+    await user.clear(input());
+    await user.type(input(), '2');
+    rerender('');
+
+    expect(input()).toHaveValue('2');
+  });
+
+  it('drops a part-typed date cleared from outside, after it once emptied itself', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPicker('2024-01-15');
+
+    await user.clear(input());
+    rerender('');
+    rerender('2023-05-05');
+    // Edited, not emptied: emptying would make the next '' the field's own change.
+    await user.type(input(), '{Backspace}');
+    expect(input()).toHaveValue('2023-05-0');
+    rerender('');
+
+    expect(input()).toHaveValue('');
+  });
+
+  it('gives eight typed digits their dashes once the date is applied', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPicker();
+
+    await user.type(input(), '20240115');
+    rerender('2024-01-15');
+
+    expect(input()).toHaveValue('2024-01-15');
   });
 
   it('opens the calendar on a click and keeps typing in the field, moving the month', async () => {
@@ -155,6 +206,39 @@ describe('DatePicker', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(input()).toHaveFocus();
+  });
+
+  it('walks Shift+Tab through every calendar control, then back to the field', async () => {
+    const user = userEvent.setup();
+    renderPicker('2024-01-15');
+
+    await user.click(screen.getByRole('button', { name: 'Choose Posted from' }));
+    const calendar = within(screen.getByRole('dialog', { name: 'Choose Posted from' }));
+
+    await user.tab({ shift: true });
+    expect(calendar.getByRole('combobox', { name: 'Choose the Year' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(calendar.getByRole('combobox', { name: 'Choose the Month' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(calendar.getByRole('button', { name: 'Go to the Next Month' })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(calendar.getByRole('button', { name: 'Go to the Previous Month' })).toHaveFocus();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.tab({ shift: true });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(input()).toHaveFocus();
+  });
+
+  it('moves Tab on from a month button to the next control, with the calendar open', async () => {
+    const user = userEvent.setup();
+    renderPicker('2024-01-15');
+
+    await user.click(screen.getByRole('button', { name: 'Choose Posted from' }));
+    await user.click(screen.getByRole('button', { name: 'Go to the Previous Month' }));
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Go to the Next Month' })).toHaveFocus();
   });
 
   it('closes the calendar on Escape and puts focus back in the field', async () => {
