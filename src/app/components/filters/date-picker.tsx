@@ -84,16 +84,22 @@ export function DatePicker({
   const [calendar, setCalendar] = useState<{ anchor: Anchor; focusDays: boolean } | null>(null);
   const [month, setMonth] = useState(() => toLocalDay(value || fromLocalDay(new Date())));
 
-  // A value changed from outside - a chip dropped, Clear all, a typed date normalised - wins.
+  const parsed = parseIsoDate(text);
+
+  /* A value changed from outside (a chip dropped, Clear all) wins over the text. The field's own
+     change can come back late, so it must not undo newer typing. */
   const [lastValue, setLastValue] = useState(value);
+  const [sent, setSent] = useState<string | null>(null);
   if (value !== lastValue) {
     setLastValue(value);
-    setText(value);
-    setTouched(false);
-    if (value) setMonth(toLocalDay(value));
+    setSent(null);
+    if (value !== sent || parsed === value) {
+      setText(value);
+      setTouched(false);
+      if (value) setMonth(toLocalDay(value));
+    }
   }
 
-  const parsed = parseIsoDate(text);
   // Mid-typing is not an error yet: it shows once the field is left or all eight digits are in.
   const wrong = text.trim() !== '' && !parsed && (touched || text.replace(/\D/g, '').length >= 8);
   const open = calendar !== null;
@@ -118,24 +124,40 @@ export function DatePicker({
     if (focus === 'input') inputRef.current?.focus();
   }
 
+  function send(next: string): void {
+    setSent(next);
+    onChange(next);
+  }
+
   function onType(next: string): void {
     setText(next);
+    setTouched(false);
     const iso = parseIsoDate(next);
-    if (next.trim() === '') onChange('');
+    if (next.trim() === '') send('');
     else if (iso) {
-      onChange(iso);
+      send(iso);
       setMonth(toLocalDay(iso));
     }
   }
 
-  /* Escape takes down the calendar alone, so a popover the field sits in stays open; a Tab out of
-     the calendar goes back to the field rather than off the end of the page. */
+  /* Escape, or Tab off either end, closes the calendar alone and goes back to the field. Neither
+     may bubble: a popover around the field would act on the key too. */
   function onCalendarKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.stopPropagation();
       closeCalendar('input');
     } else if (event.key === 'Tab') {
+      const from = event.target as Node;
+      const ahead = event.shiftKey
+        ? Node.DOCUMENT_POSITION_PRECEDING
+        : Node.DOCUMENT_POSITION_FOLLOWING;
+      const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+        'button:enabled, select:enabled',
+      );
+      if ([...controls].some((c) => c.tabIndex >= 0 && from.compareDocumentPosition(c) & ahead))
+        return;
       event.preventDefault();
+      event.stopPropagation();
       closeCalendar('input');
     }
   }
@@ -217,7 +239,7 @@ export function DatePicker({
       {calendar &&
         createPortal(
           <div className="display-grid__overlay">
-            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape and Tab close the calendar and hand focus back to the field */}
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keydown only catches Escape and Tab off the calendar's ends, to hand focus back to the field */}
             <div
               ref={calendarRef}
               className="date-picker-calendar"
@@ -248,7 +270,7 @@ export function DatePicker({
                 onSelect={(day) => {
                   const iso = fromLocalDay(day);
                   setText(iso);
-                  onChange(iso);
+                  send(iso);
                   closeCalendar('input');
                 }}
               />

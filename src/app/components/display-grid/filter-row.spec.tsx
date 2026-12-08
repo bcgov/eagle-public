@@ -157,6 +157,21 @@ describe('FilterRow', () => {
     expect(screen.getByRole('group', { name: 'Filter by Date posted' })).toBeInTheDocument();
   });
 
+  it('puts Shift+Tab off the calendar in the field, not on the filter button', async () => {
+    const user = userEvent.setup();
+    // No date applied, so From is the popover's first control, where its own Tab handling starts.
+    renderRow();
+
+    await user.click(screen.getByRole('button', { name: 'Filter by Date posted' }));
+    await user.click(screen.getByRole('button', { name: 'Choose From' }));
+    await user.click(screen.getByRole('button', { name: 'Go to the Previous Month' }));
+    await user.tab({ shift: true });
+
+    expect(screen.queryByRole('dialog', { name: 'Choose From' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Filter by Date posted' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'From' })).toHaveFocus();
+  });
+
   it('sticks the row under the measured header height', () => {
     renderRow();
 
