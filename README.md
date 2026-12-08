@@ -4,13 +4,13 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 ## Documentation
 
-All documentation has been consolidated in the [Eagle Documentation Wiki](https://github.com/bcgov/eagle-dev-guides/wiki):
+The EAO documentation site holds the guides for this repository: https://docs-prod-fghdb3gjf6cehmdk.a01.azurefd.net (IDIR sign-in required). Pages:
 
-* **[Architecture Overview](https://github.com/bcgov/eagle-dev-guides/wiki/Architecture-Overview)** - System components and request flow
-* **[Configuration Management](https://github.com/bcgov/eagle-dev-guides/wiki/Configuration-Management)** - ConfigService pattern and environment variables
-* **[Deployment Pipeline](https://github.com/bcgov/eagle-dev-guides/wiki/Deployment-Pipeline)** - CI/CD workflows and procedures
-* **[Local Development](https://github.com/bcgov/eagle-dev-guides/wiki/Local-Development)** - Setting up your development environment
-* **[Troubleshooting](https://github.com/bcgov/eagle-dev-guides/wiki/Troubleshooting)** - Common issues and solutions
+* `/platform/` - System components and request flow
+* `/platform/configuration-management/` - ConfigService pattern and environment variables
+* `/platform/deployment-pipeline/` - CI/CD workflows and procedures
+* `/platform/local-development/` - Setting up your development environment
+* `/platform/troubleshooting/` - Common issues and solutions
 
 **Environments:**
 - Test: https://test.projects.eao.gov.bc.ca
