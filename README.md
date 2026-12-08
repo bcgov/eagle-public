@@ -19,7 +19,7 @@ The EAO documentation site holds the guides for this repository: https://docs-pr
 ## Deployment
 
 Test and prod serve this app as a static bundle from an Azure Storage `$web` container behind
-Azure Front Door. eao-nginx (rproxy) sits in front of Front Door, so `/api` and `/admin/` stay
+Azure Front Door. Front Door routes `/api` and `/admin/` to their own origins, so they stay
 same-origin. There are no containers and no Helm charts.
 
 Deploys run from a release tag, never a branch. Cut the tag first, then deploy:
@@ -52,8 +52,7 @@ When a change earns a next line, how prod fixes flow between the lines, and the 
 
 `ACCESS_GATE: true` in `/demi-search/config` puts a password curtain over the site. It is a courtesy
 screen for a not-yet-launched environment, not an access control: the unlock is a flag in the
-browser's `localStorage`, and the API behind it stays open. Keep real restrictions at rproxy
-(basic auth) or in eagle-api.
+browser's `localStorage`, and the API behind it stays open. Keep real restrictions in eagle-api.
 
 ## Development server
 
