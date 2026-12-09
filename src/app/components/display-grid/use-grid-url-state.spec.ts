@@ -257,6 +257,15 @@ describe('useGridUrlState', () => {
     });
   });
 
+  it("keeps a start bound the address already holds over an old link's year", () => {
+    const { result } = renderGrid('/search?datePosted=2024&datePostedStart=2024-02-01', DATE_COLUMN);
+
+    expect(result.current.grid.state.filters).toEqual({
+      datePostedStart: '2024-02-01',
+      datePostedEnd: '2024-12-31',
+    });
+  });
+
   it('drops a year param that holds no year', () => {
     const { result } = renderGrid('/search?datePosted=lately', DATE_COLUMN);
 
