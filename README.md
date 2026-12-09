@@ -4,7 +4,7 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 ## Documentation
 
-The EAO documentation site holds the guides for this repository: https://docs-prod-fghdb3gjf6cehmdk.a01.azurefd.net (IDIR sign-in required). Pages:
+The EAO documentation site holds the guides for this repository: https://docs.eao.gov.bc.ca (IDIR sign-in required). Pages:
 
 * `/platform/` - System components and request flow
 * `/platform/configuration-management/` - ConfigService pattern and environment variables
