@@ -8,8 +8,8 @@ process.env['TZ'] = 'America/Vancouver';
 
 export default defineConfig(({ mode }) => {
   // Proxy targets come from the shell, then `.env.local` (gitignored), then test.
-  // Only the names below are read; none reach the bundle.
-  const env = loadEnv(mode, process.cwd(), '');
+  // Only these names load; none reach the bundle.
+  const env = loadEnv(mode, process.cwd(), ['API_LOCATION', 'DEMI_API_TARGET', 'NOTIFY_API_TARGET']);
   const envTarget = env['API_LOCATION'];
   const demiTarget = env['DEMI_API_TARGET'] || 'https://demi-apim-test.azure-api.net';
   const notifyTarget = env['NOTIFY_API_TARGET'] || 'https://notify-api-test.azurewebsites.net';
