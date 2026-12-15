@@ -11,7 +11,7 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 - 2026-10-20 eagle-public: Not blocking: set `DEMI_PROJECTS_PATH` in the prod config document to match test (empty now; the app defaults to `/demi-projects`).
 - 2026-10-20 eagle-public: Not blocking: move `EAGLE_ANALYTICS_URL` from `/api/usage` to `/analytics` on test and prod, so it stops looking like an eagle-api call in the logs.
 - 2026-10-20 eagle-public: After cutover, check `eagle-logs-prod` `AzureDiagnostics`, category `FrontDoorAccessLog`: rows with `routingRuleName_s == "eagle-api"`, `referer_s` host `projects.eao.gov.bc.ca` or `www.`, referer path not under `/admin`, must be 0 apart from 302s of old document links.
-- 2026-10-20 eagle-public: When eagle-api retires, drop the 85 `CACUser` records, the `cacRemoveMember` route and the `projectCAC` flag (18 projects). blocked on Daniel: wait for retirement, or act sooner?
+- 2026-10-20 eagle-public: When eagle-api retires, drop the 85 `CACUser` records and the `projectCAC` flag (18 projects). blocked on Daniel: wait for retirement, or act sooner?
 
 ## Accessibility
 
