@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { FilterPopover } from './filter-popover';
 
-function popover(buttonText = 'All', active = false) {
+function popover(buttonText = 'All', active = false, onClear: () => void = vi.fn()) {
   return (
     <div>
       <button type="button">Before</button>
-      <FilterPopover label="Type" buttonText={buttonText} active={active} onClear={vi.fn()}>
+      <FilterPopover label="Type" buttonText={buttonText} active={active} onClear={onClear}>
         <label>
           <input type="checkbox" />
           Letter
@@ -20,6 +21,12 @@ function popover(buttonText = 'All', active = false) {
       <button type="button">After</button>
     </div>
   );
+}
+
+/** Clear really empties the filter, so the Clear button unmounts as it does on the page. */
+function ClearablePopover() {
+  const [active, setActive] = useState(true);
+  return popover(active ? 'Letter' : 'All', active, () => setActive(false));
 }
 
 function renderPopover(active = false) {
@@ -221,6 +228,23 @@ describe('FilterPopover', () => {
     await user.click(filterButton());
     await user.click(screen.getByRole('checkbox', { name: 'Report' }));
     await user.tab();
+
+    expect(openGroup()).not.toBeInTheDocument();
+    expect(filterButton()).toHaveFocus();
+  });
+
+  it('keeps focus in the open popover when Clear removes itself', async () => {
+    const user = userEvent.setup();
+    render(<ClearablePopover />);
+
+    await user.click(filterButton());
+    await user.tab();
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryByRole('button', { name: 'Clear Type' })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Letter' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
 
     expect(openGroup()).not.toBeInTheDocument();
     expect(filterButton()).toHaveFocus();

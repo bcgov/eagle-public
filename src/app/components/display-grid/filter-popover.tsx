@@ -16,6 +16,10 @@ const MAX_HEIGHT = 400;
 const MIN_HEIGHT = 140;
 const WIDTH = 232;
 
+function focusFirstField(popover: HTMLElement | null): void {
+  popover?.querySelector('input')?.focus();
+}
+
 interface FilterPopoverProps {
   /** The column's label; the button reads "Filter by <label>". */
   label: string;
@@ -76,12 +80,18 @@ export function FilterPopover({
     }
 
     document.addEventListener('keydown', onKeyDown);
-    if (focusOnOpen) popoverRef.current?.querySelector('input')?.focus();
+    if (focusOnOpen) focusFirstField(popoverRef.current);
     return () => {
       stopOutside();
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open, focusOnOpen]);
+
+  // Clear is drawn only while something is filtered, so pressing it unmounts it and drops focus
+  // to the page body, outside the still-open popover.
+  useEffect(() => {
+    if (!active && document.activeElement === document.body) focusFirstField(popoverRef.current);
+  }, [active]);
 
   function toggleOpen(): void {
     if (open) {
