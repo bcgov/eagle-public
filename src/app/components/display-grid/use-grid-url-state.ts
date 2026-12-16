@@ -7,6 +7,7 @@ import {
   toggleSortDirection,
   type Params,
 } from 'app/components/table/table-params';
+import { dayOfUrlValue } from 'app/components/filters/filter-object';
 import { typeaheadKeywords } from 'app/components/filters/typeahead';
 import type { FilterValue, FilterValues } from './types';
 
@@ -29,9 +30,8 @@ export const RELEVANCE_SORT = '-score';
 const RESERVED = ['keywords', 'record', 'scope', 'sortBy', 'currentPage', 'pageSize', 'cols'];
 
 /**
- * What `cols` carries once the reader has switched on every column of a record type that starts
- * with one off. An absent `cols` means "the record type's own default", so an empty list needs a
- * value of its own to say the reader chose it. No column key can be `none`.
+ * `cols` once every column of a record type that starts with one off is back on. An absent `cols`
+ * means the record's own default, so the empty list needs its own value; no column key is `none`.
  */
 const NO_HIDDEN_COLUMNS = 'none';
 
@@ -72,6 +72,8 @@ export interface GridDefaults {
   defaultHiddenColumns?: string[];
   /** Date columns, which filter by the `<id>Start` and `<id>End` range. */
   dateFilterIds?: string[];
+  /** Other date filters, by the full name on the URL, such as `decisionDateStart`. */
+  dateParams?: string[];
 }
 
 /**
@@ -100,10 +102,8 @@ function readFilterValue(raw: string): FilterValue {
 }
 
 /**
- * The sort in force. One the URL names wins; otherwise a keyword ranks by relevance and no keyword
- * falls back to the record's own order. Relevance with no keyword is no order at all, so a link
- * that kept `-score` after its keyword was cleared reads as the default. `keywords` is the one the
- * request sends: a keyword under the typeahead minimum is not sent, so it does not rank.
+ * The sort in force: the URL's, else relevance for a sent keyword, else the record's own. A kept
+ * `-score` with no keyword sent (cleared, or under the typeahead minimum) reads as the default.
  */
 function readSort(raw: unknown, scope: SearchScope, keywords: string, defaultSort: string): string {
   const named = raw ? normalizeSortBy(String(raw)) : '';
@@ -117,8 +117,10 @@ export function parseGridParams(
   search: URLSearchParams,
   defaults: GridDefaults = {},
 ): GridUrlState {
+  const { dateFilterIds = NO_COLUMNS, dateParams = NO_COLUMNS } = defaults;
   const raw = paramsToObject(search);
-  const params = yearsToRanges(raw, defaults.dateFilterIds ?? NO_COLUMNS) ?? raw;
+  const params = yearsToRanges(raw, dateFilterIds) ?? raw;
+  const dates = [...dateFilterIds.flatMap((id) => [`${id}Start`, `${id}End`]), ...dateParams];
   const record = RECORD_TYPES.includes(params['record'] as RecordType)
     ? (params['record'] as RecordType)
     : (defaults.defaultRecord ?? DEFAULT_RECORD);
@@ -130,7 +132,9 @@ export function parseGridParams(
   const filters: FilterValues = {};
   for (const [key, value] of Object.entries(params)) {
     if (RESERVED.includes(key) || value == null || value === '') continue;
-    filters[key] = readFilterValue(String(value));
+    const text = String(value);
+    const read = dates.includes(key) ? dayOfUrlValue(text) : readFilterValue(text);
+    if (read !== null) filters[key] = read;
   }
 
   const keywords = String(params['keywords'] ?? '');
@@ -192,9 +196,8 @@ export interface GridUrlApi {
 }
 
 /**
- * The grid's whole reader-visible state, held in the address bar so a view can be linked and
- * shared. Writes replace the history entry: typing a keyword must not fill the back button with
- * one entry per character.
+ * The grid's reader-visible state, held in the address bar so a view can be shared. Writes replace
+ * the history entry, so typing a keyword does not fill the back button one character at a time.
  */
 export function useGridUrlState(defaults: GridDefaults = {}): GridUrlApi {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -204,6 +207,7 @@ export function useGridUrlState(defaults: GridDefaults = {}): GridUrlApi {
     defaultPageSize = DEFAULT_PAGE_SIZE,
     defaultHiddenColumns = NO_COLUMNS,
     dateFilterIds = NO_COLUMNS,
+    dateParams = NO_COLUMNS,
   } = defaults;
 
   // Depend on the values, not the options object: a caller passing an object literal would
@@ -216,6 +220,7 @@ export function useGridUrlState(defaults: GridDefaults = {}): GridUrlApi {
         defaultPageSize,
         defaultHiddenColumns,
         dateFilterIds,
+        dateParams,
       }),
     [
       searchParams,
@@ -224,6 +229,7 @@ export function useGridUrlState(defaults: GridDefaults = {}): GridUrlApi {
       defaultPageSize,
       defaultHiddenColumns,
       dateFilterIds,
+      dateParams,
     ],
   );
 
