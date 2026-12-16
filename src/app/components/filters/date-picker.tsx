@@ -160,7 +160,17 @@ export function DatePicker({
       <span id={formatId} className="visually-hidden">
         {DATE_FORMAT}
       </span>
-      <div className="date-input-wrapper" ref={fieldRef}>
+      <div
+        className="date-input-wrapper"
+        ref={fieldRef}
+        // Blur from the input or either button: focus leaving field and calendar closes it.
+        onBlur={(event) => {
+          const next = event.relatedTarget as Node | null;
+          if (next && (calendarRef.current?.contains(next) || fieldRef.current?.contains(next)))
+            return;
+          if (open) closeCalendar();
+        }}
+      >
         <input
           ref={inputRef}
           id={id}
@@ -181,13 +191,7 @@ export function DatePicker({
               closeCalendar();
             }
           }}
-          onBlur={(event) => {
-            setTouched(true);
-            const next = event.relatedTarget as Node | null;
-            if (next && (calendarRef.current?.contains(next) || fieldRef.current?.contains(next)))
-              return;
-            if (open) closeCalendar();
-          }}
+          onBlur={() => setTouched(true)}
         />
         {text && (
           <button

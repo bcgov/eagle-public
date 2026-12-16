@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { DateField } from './date-field';
 import { FilterPopover } from './filter-popover';
 
@@ -30,6 +31,8 @@ export function DateRangePicker({
   onEndChange,
 }: DateRangePickerProps) {
   const text = rangeText(start, end);
+  // A part-typed date is not in `start` or `end`, so Clear remounts the fields to empty it.
+  const [generation, setGeneration] = useState(0);
 
   return (
     <FilterPopover
@@ -40,10 +43,11 @@ export function DateRangePicker({
       onClear={() => {
         onStartChange(null);
         onEndChange(null);
+        setGeneration((current) => current + 1);
       }}
       focusOnOpen
     >
-      <div className="display-grid__picker-dates">
+      <div className="display-grid__picker-dates" key={generation}>
         <DateField
           layout="picker"
           label="From"

@@ -109,6 +109,20 @@ describe('FilterRow', () => {
     expect(onChange).toHaveBeenCalledWith('dateEnd', '2024-03-31');
   });
 
+  it('closes the From calendar once Tab leaves the field through its own buttons', async () => {
+    const user = userEvent.setup();
+    renderRow({ dateStart: '2024-01-15' });
+
+    await user.click(screen.getByRole('button', { name: 'Filter by Date posted' }));
+    await user.click(screen.getByRole('textbox', { name: 'From' }));
+    await user.tab();
+    await user.tab();
+    await user.tab();
+
+    expect(screen.getByRole('textbox', { name: 'To' })).toHaveFocus();
+    expect(screen.queryByRole('dialog', { name: 'Choose From' })).not.toBeInTheDocument();
+  });
+
   it('clears both ends of a date range from its popover', async () => {
     const user = userEvent.setup();
     const onChange = renderRow({ dateStart: '2024-01-15', dateEnd: '2024-03-31' });
