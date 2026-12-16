@@ -9,6 +9,7 @@ import {
   POPOVER_CHILD_ATTR,
   type Anchor,
 } from 'app/components/display-grid/fixed-layer';
+import { dayOfUrlValue, parseIsoDate } from './filter-object';
 import './date-picker.css';
 
 const DATE_FORMAT = 'YYYY-MM-DD';
@@ -29,20 +30,6 @@ interface DatePickerProps {
   /** A complete date or an empty field; anything part-typed or wrong is held back. */
   onChange: (value: string) => void;
   'aria-describedby'?: string;
-}
-
-/**
- * Typed text as yyyy-mm-dd, with or without the dashes. `null` unless it is a real calendar day:
- * the round trip through `Date` refuses a 31st of February, which the pattern alone accepts.
- */
-function parseIsoDate(text: string): string | null {
-  const typed = text.trim();
-  const iso = /^\d{8}$/.test(typed)
-    ? `${typed.slice(0, 4)}-${typed.slice(4, 6)}-${typed.slice(6)}`
-    : typed;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
-  const at = new Date(`${iso}T00:00:00Z`);
-  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === iso ? iso : null;
 }
 
 /** The calendar works in local days; the field holds the day's digits, with no time zone. */
@@ -82,7 +69,9 @@ export function DatePicker({
   const [text, setText] = useState(value);
   const [touched, setTouched] = useState(false);
   const [calendar, setCalendar] = useState<{ anchor: Anchor; focusDays: boolean } | null>(null);
-  const [month, setMonth] = useState(() => toLocalDay(value || fromLocalDay(new Date())));
+  const [month, setMonth] = useState(() =>
+    toLocalDay(dayOfUrlValue(value) ?? fromLocalDay(new Date())),
+  );
 
   const parsed = parseIsoDate(text);
 
@@ -96,7 +85,8 @@ export function DatePicker({
     if (value !== sent || parsed === value) {
       setText(value);
       setTouched(false);
-      if (value) setMonth(toLocalDay(value));
+      const day = dayOfUrlValue(value);
+      if (day) setMonth(toLocalDay(day));
     }
   }
 
@@ -245,6 +235,8 @@ export function DatePicker({
               className="date-picker-calendar"
               role="dialog"
               aria-label={`Choose ${label}`}
+              // A click on a part that takes no focus, such as a weekday heading, lands here.
+              tabIndex={-1}
               {...{ [POPOVER_CHILD_ATTR]: '' }}
               style={placeAt(calendar.anchor, CALENDAR_WIDTH, {
                 minBelow: CALENDAR_HEIGHT,

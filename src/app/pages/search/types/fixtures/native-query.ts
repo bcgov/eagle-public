@@ -19,6 +19,9 @@ export async function nativeQueryFor(
       .map((column) => column.filterId ?? column.key);
   const { keywords, filters } = parseGridParams(new URLSearchParams(address), {
     dateFilterIds: idsOf('date'),
+    dateParams: config.advancedFields
+      .filter((field) => field.kind === 'date')
+      .map((field) => field.id),
   });
   const url = await capturedRequestUrl(() =>
     searchPage(config.kind, {

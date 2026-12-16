@@ -396,6 +396,69 @@ describe('UnifiedSearch', () => {
     expect(asked(fetchMock, 'documents').at(-1)?.get('datePostedStart')).toBe('2024-01-01');
   });
 
+  describe.each([
+    { record: 'documents', kind: 'documents', id: 'datePostedStart' },
+    { record: 'projects', kind: 'project-records', id: 'decisionDateStart' },
+    { record: 'activities', kind: 'updates', id: 'dateAddedStart' },
+  ])('with $id on the address', ({ record, kind, id }) => {
+    async function askedWith(value: string): Promise<URLSearchParams | undefined> {
+      const fetchMock = stubApi();
+      renderSearch(`/search?record=${record}&${id}=${value}`);
+      await waitFor(() => expect(asked(fetchMock, kind)).not.toHaveLength(0));
+      return asked(fetchMock, kind).at(-1);
+    }
+
+    it('filters by the day of a full ISO time', async () => {
+      const query = await askedWith('2024-01-01T00:00:00.000Z');
+
+      expect(query?.get(id)).toBe('2024-01-01');
+    });
+
+    it('does not filter by a day that does not exist', async () => {
+      const query = await askedWith('2024-13-45');
+
+      expect(query?.has(id)).toBe(false);
+    });
+  });
+
+  it("keeps an advanced panel's plain date on the address and in the request", async () => {
+    const fetchMock = stubApi();
+    const { router } = renderSearch('/search?record=projects&decisionDateStart=2024-01-01');
+    await screen.findByText('Alpha Mine');
+
+    const address = new URLSearchParams(router.state.location.search);
+    expect(address.get('decisionDateStart')).toBe('2024-01-01');
+    expect(asked(fetchMock, 'project-records').at(-1)?.get('decisionDateStart')).toBe('2024-01-01');
+  });
+
+  it.each([
+    { value: '2024-01-01T00:00:00.000Z', field: 'From' },
+    { value: '2024-01-01T00:00:00.000Z', field: 'To' },
+    { value: '2024-13-45', field: 'To' },
+  ])('opens the $field calendar with $value as the From date', async ({ value, field }) => {
+    const user = userEvent.setup();
+    renderSearch(`/search?record=documents&datePostedStart=${value}`);
+    await screen.findByText('Fish habitat report');
+
+    await user.click(screen.getByRole('button', { name: 'Filter by Date posted' }));
+    await user.click(screen.getByRole('textbox', { name: field }));
+
+    expect(screen.getByRole('dialog', { name: `Choose ${field}` })).toBeInTheDocument();
+  });
+
+  it.each([
+    { record: 'projects', id: 'decisionDateStart', field: 'Decision from' },
+    { record: 'activities', id: 'dateAddedStart', field: 'Posted from' },
+  ])('opens the $field calendar with an ISO time on the address', async ({ record, id, field }) => {
+    const user = userEvent.setup();
+    renderSearch(`/search?record=${record}&${id}=2024-01-01T00:00:00.000Z`);
+
+    await user.click(await screen.findByRole('button', { name: /More filters/ }));
+    await user.click(screen.getByRole('textbox', { name: field }));
+
+    expect(screen.getByRole('dialog', { name: `Choose ${field}` })).toBeInTheDocument();
+  });
+
   it('sends a typed name with a comma as one value and one chip, which clears it whole', async () => {
     const user = userEvent.setup();
     const fetchMock = stubApi();

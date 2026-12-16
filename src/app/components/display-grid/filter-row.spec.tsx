@@ -144,6 +144,20 @@ describe('FilterRow', () => {
     expect(screen.getByRole('group', { name: 'Filter by Date posted' })).toBeInTheDocument();
   });
 
+  it('closes only the calendar on Escape after a click on a weekday heading', async () => {
+    const user = userEvent.setup();
+    renderRow();
+
+    await user.click(screen.getByRole('button', { name: 'Filter by Date posted' }));
+    await user.click(screen.getByRole('textbox', { name: 'From' }));
+    await user.click(screen.getByText('Mo'));
+    expect(screen.getByRole('dialog', { name: 'Choose From' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog', { name: 'Choose From' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Filter by Date posted' })).toBeInTheDocument();
+  });
+
   it('closes only the calendar on Escape in the field, leaving the date popover open', async () => {
     const user = userEvent.setup();
     renderRow();

@@ -251,4 +251,43 @@ describe('DatePicker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(input()).toHaveFocus();
   });
+
+  it('stays open on a click on a weekday heading, and Escape then goes back to the field', async () => {
+    const user = userEvent.setup();
+    renderPicker('2024-01-15');
+
+    await user.click(input());
+    await user.click(screen.getByText('Mo'));
+    expect(screen.getByRole('dialog', { name: 'Choose Posted from' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(input()).toHaveFocus();
+  });
+
+  it('closes on a click outside, with focus in the calendar', async () => {
+    const user = userEvent.setup();
+    renderPicker('2024-01-15');
+
+    await user.click(screen.getByRole('button', { name: 'Choose Posted from' }));
+    await user.click(document.body);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens on the month of a value that is a full ISO time', async () => {
+    const user = userEvent.setup();
+    renderPicker('2024-01-15T00:00:00.000Z');
+
+    await user.click(input());
+
+    expect(screen.getByRole('grid', { name: 'January 2024' })).toBeInTheDocument();
+  });
+
+  it('shows a value that is no real day with its format error, not as an empty field', () => {
+    renderPicker('2024-13-45');
+
+    expect(input()).toHaveValue('2024-13-45');
+    expect(screen.getByRole('alert')).toHaveTextContent(FORMAT_ERROR);
+  });
 });

@@ -64,6 +64,12 @@ describe('initialFilterValues', () => {
       decisionDateStart: '2020-01-15',
     });
   });
+
+  it('keeps a day that does not exist, for the picker to show with its error', () => {
+    expect(initialFilterValues([dateFilter], { decisionDateStart: '2024-13-45' })).toEqual({
+      decisionDateStart: '2024-13-45',
+    });
+  });
 });
 
 describe('buildSearchPackage', () => {

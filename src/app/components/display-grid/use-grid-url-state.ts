@@ -7,6 +7,7 @@ import {
   toggleSortDirection,
   type Params,
 } from 'app/components/table/table-params';
+import { dayOfUrlValue } from 'app/components/filters/filter-object';
 import { typeaheadKeywords } from 'app/components/filters/typeahead';
 import type { FilterValue, FilterValues } from './types';
 
@@ -72,6 +73,8 @@ export interface GridDefaults {
   defaultHiddenColumns?: string[];
   /** Date columns, which filter by the `<id>Start` and `<id>End` range. */
   dateFilterIds?: string[];
+  /** Other date filters, by the full name on the URL, such as `decisionDateStart`. */
+  dateParams?: string[];
 }
 
 /**
@@ -117,8 +120,10 @@ export function parseGridParams(
   search: URLSearchParams,
   defaults: GridDefaults = {},
 ): GridUrlState {
+  const { dateFilterIds = NO_COLUMNS, dateParams = NO_COLUMNS } = defaults;
   const raw = paramsToObject(search);
-  const params = yearsToRanges(raw, defaults.dateFilterIds ?? NO_COLUMNS) ?? raw;
+  const params = yearsToRanges(raw, dateFilterIds) ?? raw;
+  const dates = [...dateFilterIds.flatMap((id) => [`${id}Start`, `${id}End`]), ...dateParams];
   const record = RECORD_TYPES.includes(params['record'] as RecordType)
     ? (params['record'] as RecordType)
     : (defaults.defaultRecord ?? DEFAULT_RECORD);
@@ -130,7 +135,9 @@ export function parseGridParams(
   const filters: FilterValues = {};
   for (const [key, value] of Object.entries(params)) {
     if (RESERVED.includes(key) || value == null || value === '') continue;
-    filters[key] = readFilterValue(String(value));
+    const text = String(value);
+    const read = dates.includes(key) ? dayOfUrlValue(text) : readFilterValue(text);
+    if (read !== null) filters[key] = read;
   }
 
   const keywords = String(params['keywords'] ?? '');
@@ -204,6 +211,7 @@ export function useGridUrlState(defaults: GridDefaults = {}): GridUrlApi {
     defaultPageSize = DEFAULT_PAGE_SIZE,
     defaultHiddenColumns = NO_COLUMNS,
     dateFilterIds = NO_COLUMNS,
+    dateParams = NO_COLUMNS,
   } = defaults;
 
   // Depend on the values, not the options object: a caller passing an object literal would
@@ -216,6 +224,7 @@ export function useGridUrlState(defaults: GridDefaults = {}): GridUrlApi {
         defaultPageSize,
         defaultHiddenColumns,
         dateFilterIds,
+        dateParams,
       }),
     [
       searchParams,
@@ -224,6 +233,7 @@ export function useGridUrlState(defaults: GridDefaults = {}): GridUrlApi {
       defaultPageSize,
       defaultHiddenColumns,
       dateFilterIds,
+      dateParams,
     ],
   );
 

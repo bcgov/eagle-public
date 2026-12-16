@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { DatePicker } from 'app/components/filters/date-picker';
+import { dayOfUrlValue } from 'app/components/filters/filter-object';
 
 interface DateFieldProps {
   label: string;
@@ -15,8 +16,9 @@ interface DateFieldProps {
   layout: 'panel' | 'picker';
 }
 
-function asDate(iso: string | undefined): Date | null {
-  return iso ? new Date(`${iso}T00:00:00Z`) : null;
+function asDate(value: string | undefined): Date | null {
+  const day = value ? dayOfUrlValue(value) : null;
+  return day ? new Date(`${day}T00:00:00Z`) : null;
 }
 
 /** One date bound, typed or picked from the calendar, under its own label. */

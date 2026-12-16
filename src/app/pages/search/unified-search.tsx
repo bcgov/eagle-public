@@ -272,6 +272,10 @@ export function UnifiedSearch() {
         .map((column) => column.filterId ?? column.key),
     [config],
   );
+  const dateParams = useMemo(
+    () => config.advancedFields.filter((field) => field.kind === 'date').map((field) => field.id),
+    [config],
+  );
 
   const {
     state,
@@ -284,7 +288,12 @@ export function UnifiedSearch() {
     setPageSize,
     setHiddenColumns,
     clearAll,
-  } = useGridUrlState({ defaultSort: config.defaultSort, defaultHiddenColumns, dateFilterIds });
+  } = useGridUrlState({
+    defaultSort: config.defaultSort,
+    defaultHiddenColumns,
+    dateFilterIds,
+    dateParams,
+  });
 
   const {
     record,

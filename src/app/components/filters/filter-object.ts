@@ -73,6 +73,30 @@ function resolveOptions(raw: string, options: any[]): any[] {
   return matched.length > 0 ? matched : wanted.filter((value) => value !== '');
 }
 
+/**
+ * Typed text as yyyy-mm-dd, with or without the dashes. `null` unless it is a real calendar day:
+ * the round trip through `Date` refuses a 31st of February, which the pattern alone accepts.
+ */
+export function parseIsoDate(text: string): string | null {
+  const typed = text.trim();
+  const iso = /^\d{8}$/.test(typed)
+    ? `${typed.slice(0, 4)}-${typed.slice(4, 6)}-${typed.slice(6)}`
+    : typed;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const at = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+/** Links saved from the Angular site hold a full ISO time where the filters take a day. */
+function withoutTime(value: string): string {
+  return value.replace(/T.*$/, '');
+}
+
+/** The real calendar day a URL value names, as yyyy-mm-dd, or `null`. */
+export function dayOfUrlValue(value: string): string | null {
+  return parseIsoDate(withoutTime(value));
+}
+
 /** Seeds the filter form from URL params, mirroring the Angular form group construction. */
 export function initialFilterValues(
   filters: FilterObject[],
@@ -83,10 +107,10 @@ export function initialFilterValues(
   for (const filter of filters) {
     if (filter.type === FilterType.DateRange) {
       const { startDateId, endDateId } = filter.filterDefinition;
-      // Both the picker and the API use plain yyyy-mm-dd, so the URL value needs no conversion.
-      if (urlValues[startDateId])
-        values[startDateId] = String(urlValues[startDateId]).split('T')[0];
-      if (urlValues[endDateId]) values[endDateId] = String(urlValues[endDateId]).split('T')[0];
+      // A day that does not exist is kept: the host queries by the raw URL, so the form shows it.
+      for (const id of [startDateId, endDateId]) {
+        if (urlValues[id]) values[id] = withoutTime(String(urlValues[id]));
+      }
     } else if (filter.type === FilterType.MultiSelect) {
       if (urlValues[filter.id]) {
         values[filter.id] = resolveOptions(
