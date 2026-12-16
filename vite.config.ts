@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
   ]);
   const envTarget = env['API_LOCATION'];
   const demiTarget = env['DEMI_API_TARGET'] || 'https://demi-apim-test.azure-api.net';
-  const notifyTarget = env['NOTIFY_API_TARGET'] || 'https://notify-api-test.azurewebsites.net';
+  const notifyTarget = env['NOTIFY_API_TARGET'] || 'https://notify-api-fc-test.azurewebsites.net';
 
   return {
     plugins: [react()],

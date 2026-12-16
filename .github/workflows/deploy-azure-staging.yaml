@@ -88,9 +88,8 @@ jobs:
       - name: Point env.js at the same-origin test runtime
         run: |
           set -euo pipefail
-          # Same-origin, as prod: rproxy serves this bundle on test.projects.eao.gov.bc.ca, so
-          # paths stay relative and `configEndpoint` true — the DEMI config document supplies the
-          # rest.
+          # Same-origin, as prod: paths stay relative and `configEndpoint` true; the DEMI config
+          # document supplies the rest.
           sed -i "s|window.__env.configEndpoint = .*|window.__env.configEndpoint = true;|" src/env.js
           sed -i "s|window.__env.CONFIG_PATH = .*|window.__env.CONFIG_PATH = '/demi-search/config';|" src/env.js
           sed -i "s|window.__env.API_LOCATION = .*|window.__env.API_LOCATION = null;|" src/env.js
@@ -102,7 +101,7 @@ jobs:
           sed -i "s|window.__env.ADMIN_PATH = .*|window.__env.ADMIN_PATH = '/admin/';|" src/env.js
           # Absolute because eagle-notify is a different origin with no rproxy location, and the
           # config document does not carry NOTIFY_API. Both staging targets use the test notify API.
-          sed -i "s|window.__env.NOTIFY_API = .*|window.__env.NOTIFY_API = 'https://notify-api-test.azurewebsites.net';|" src/env.js
+          sed -i "s|window.__env.NOTIFY_API = .*|window.__env.NOTIFY_API = 'https://notify-api-fc-test.azurewebsites.net';|" src/env.js
           for expected in \
             "window.__env.configEndpoint = true;" \
             "window.__env.CONFIG_PATH = '/demi-search/config';" \
@@ -111,7 +110,7 @@ jobs:
             "window.__env.ANALYTICS_DEBUG = false;" \
             "window.__env.ENVIRONMENT = 'test';" \
             "window.__env.ADMIN_PATH = '/admin/';" \
-            "window.__env.NOTIFY_API = 'https://notify-api-test.azurewebsites.net';"; do
+            "window.__env.NOTIFY_API = 'https://notify-api-fc-test.azurewebsites.net';"; do
             grep -qF "$expected" src/env.js \
               || { echo "::error::env.js rewrite did not take: $expected"; exit 1; }
           done

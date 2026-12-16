@@ -76,7 +76,7 @@ another host:
 | `/demi-search` | `API_LOCATION` if set, else `DEMI_API_TARGET` | `https://demi-apim-test.azure-api.net/api`; `/demi-search/config` maps to `/api/config/public` |
 | `/demi-projects` | `DEMI_API_TARGET` | `https://demi-apim-test.azure-api.net/api/projects` |
 | `/demi/api` | `DEMI_API_TARGET` | `https://demi-apim-test.azure-api.net/api` |
-| `/notify-api` | `NOTIFY_API_TARGET` | `https://notify-api-test.azurewebsites.net` |
+| `/notify-api` | `NOTIFY_API_TARGET` | `https://notify-api-fc-test.azurewebsites.net` |
 
 To use another host, copy `.env.example` to `.env.local`, edit it, and restart `yarn start`. A
 variable set in the shell wins over the file. `yarn preview` and local e2e runs use the same
