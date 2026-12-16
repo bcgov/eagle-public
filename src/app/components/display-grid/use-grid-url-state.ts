@@ -30,9 +30,8 @@ export const RELEVANCE_SORT = '-score';
 const RESERVED = ['keywords', 'record', 'scope', 'sortBy', 'currentPage', 'pageSize', 'cols'];
 
 /**
- * What `cols` carries once the reader has switched on every column of a record type that starts
- * with one off. An absent `cols` means "the record type's own default", so an empty list needs a
- * value of its own to say the reader chose it. No column key can be `none`.
+ * `cols` once every column of a record type that starts with one off is back on. An absent `cols`
+ * means the record's own default, so the empty list needs its own value; no column key is `none`.
  */
 const NO_HIDDEN_COLUMNS = 'none';
 
@@ -103,10 +102,8 @@ function readFilterValue(raw: string): FilterValue {
 }
 
 /**
- * The sort in force. One the URL names wins; otherwise a keyword ranks by relevance and no keyword
- * falls back to the record's own order. Relevance with no keyword is no order at all, so a link
- * that kept `-score` after its keyword was cleared reads as the default. `keywords` is the one the
- * request sends: a keyword under the typeahead minimum is not sent, so it does not rank.
+ * The sort in force: the URL's, else relevance for a sent keyword, else the record's own. A kept
+ * `-score` with no keyword sent (cleared, or under the typeahead minimum) reads as the default.
  */
 function readSort(raw: unknown, scope: SearchScope, keywords: string, defaultSort: string): string {
   const named = raw ? normalizeSortBy(String(raw)) : '';
@@ -199,9 +196,8 @@ export interface GridUrlApi {
 }
 
 /**
- * The grid's whole reader-visible state, held in the address bar so a view can be linked and
- * shared. Writes replace the history entry: typing a keyword must not fill the back button with
- * one entry per character.
+ * The grid's reader-visible state, held in the address bar so a view can be shared. Writes replace
+ * the history entry, so typing a keyword does not fill the back button one character at a time.
  */
 export function useGridUrlState(defaults: GridDefaults = {}): GridUrlApi {
   const [searchParams, setSearchParams] = useSearchParams();
