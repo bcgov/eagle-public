@@ -534,6 +534,29 @@ test('selecting a document offers it for download', async ({ page }) => {
   expect(await gridCount(page)).toEqual({ first: 1, last: 18, total: 18 });
 });
 
+test('on a short screen every day of the calendar scrolls into view', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await openSearch(page, '/search?record=documents');
+  await page.getByRole('button', { name: /More filters/ }).click();
+  const open = page.getByRole('button', { name: 'Choose Posted from' });
+  // Mid-screen, the calendar has the room it needs neither below the field nor above it.
+  await open.evaluate((button) => {
+    window.scrollBy(0, button.getBoundingClientRect().top - window.innerHeight / 2);
+  });
+  await open.click();
+  const calendar = page.getByRole('dialog', { name: 'Choose Posted from' });
+  await expect(calendar).toBeInViewport({ ratio: 1 });
+
+  await calendar.hover();
+  await page.mouse.wheel(0, 2000);
+
+  await expect
+    .poll(() => calendar.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop))
+    .toBe(0);
+  await expect(calendar.locator('.rdp-day_button').last()).toBeInViewport({ ratio: 1 });
+  await expect(calendar).toBeVisible();
+});
+
 function helpLink(page: Page) {
   return page.getByRole('link', { name: 'Search help' });
 }
