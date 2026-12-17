@@ -86,7 +86,7 @@ targets.
 |---|---|
 | `DEMI_API_TARGET` | DEMI APIM gateway or local Functions origin, no path; the proxy adds `/api` |
 | `NOTIFY_API_TARGET` | eagle-notify API origin, no path |
-| `API_LOCATION` | One deployed edge, such as `https://<host>`, for parity runs; its nginx adds `/api` |
+| `API_LOCATION` | One deployed edge, such as `https://<host>`, for parity runs; only `/demi-search` goes there, and its edge maps that onto DEMI's `/api` |
 
 Hosts for each environment are on the documentation site page
 `/platform/frontend-environment-targets/`. You can set `API_LOCATION` in `.env.local` or the shell:

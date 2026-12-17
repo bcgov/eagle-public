@@ -51,15 +51,15 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           rewrite: (path: string) => path.replace(/^\/demi\/api/, '/api'),
         },
-        // Default skips test's rproxy (`401 WWW-Authenticate: Basic`) for the APIM gateway behind it, which answers `/api` anonymously.
-        // With API_LOCATION set it follows that host, whose nginx supplies the `/api`.
+        // Default goes straight to the DEMI gateway, which answers `/api` anonymously.
+        // With API_LOCATION set it follows that host, whose edge maps `/demi-search` onto DEMI's `/api`.
         '/demi-search': envTarget
           ? { target: envTarget, secure: false, changeOrigin: true }
           : {
               target: demiTarget,
               secure: false,
               changeOrigin: true,
-              // Nothing here supplies the `/api` that nginx adds, so the rewrite does.
+              // The rewrite does what the edge does on a deployed host.
               // `/config` maps to `/api/config/public`: `/api/config` has no ACCESS_GATE, so boot fails `isWholeConfig`.
               rewrite: (path: string) =>
                 path
