@@ -88,9 +88,8 @@ jobs:
       - name: Point env.js at the same-origin test runtime
         run: |
           set -euo pipefail
-          # Same-origin, as prod: rproxy serves this bundle on test.projects.eao.gov.bc.ca, so
-          # paths stay relative and `configEndpoint` true — the DEMI config document supplies the
-          # rest.
+          # Same-origin, as prod: paths stay relative and `configEndpoint` true; the DEMI config
+          # document supplies the rest.
           sed -i "s|window.__env.configEndpoint = .*|window.__env.configEndpoint = true;|" src/env.js
           sed -i "s|window.__env.CONFIG_PATH = .*|window.__env.CONFIG_PATH = '/demi-search/config';|" src/env.js
           sed -i "s|window.__env.API_LOCATION = .*|window.__env.API_LOCATION = null;|" src/env.js
@@ -100,9 +99,9 @@ jobs:
           # page uses.
           sed -i "s|window.__env.ENVIRONMENT = .*|window.__env.ENVIRONMENT = 'test';|" src/env.js
           sed -i "s|window.__env.ADMIN_PATH = .*|window.__env.ADMIN_PATH = '/admin/';|" src/env.js
-          # Absolute because eagle-notify is a different origin with no rproxy location, and the
+          # Absolute because eagle-notify is another origin, not routed on this site, and the
           # config document does not carry NOTIFY_API. Both staging targets use the test notify API.
-          sed -i "s|window.__env.NOTIFY_API = .*|window.__env.NOTIFY_API = 'https://notify-api-test.azurewebsites.net';|" src/env.js
+          sed -i "s|window.__env.NOTIFY_API = .*|window.__env.NOTIFY_API = 'https://notify-api-fc-test.azurewebsites.net';|" src/env.js
           for expected in \
             "window.__env.configEndpoint = true;" \
             "window.__env.CONFIG_PATH = '/demi-search/config';" \
@@ -111,7 +110,7 @@ jobs:
             "window.__env.ANALYTICS_DEBUG = false;" \
             "window.__env.ENVIRONMENT = 'test';" \
             "window.__env.ADMIN_PATH = '/admin/';" \
-            "window.__env.NOTIFY_API = 'https://notify-api-test.azurewebsites.net';"; do
+            "window.__env.NOTIFY_API = 'https://notify-api-fc-test.azurewebsites.net';"; do
             grep -qF "$expected" src/env.js \
               || { echo "::error::env.js rewrite did not take: $expected"; exit 1; }
           done
@@ -233,7 +232,7 @@ jobs:
             echo "$csp" | grep -qF "$origin" \
               || { echo "::error::the CSP does not name $origin, which index.html loads — the page will white-screen"; exit 1; }
           done
-          # Search is same-origin through rproxy now, so no host is named; the guard below is
+          # Search is same-origin through Front Door, so no host is named; the guard below is
           # about what the policy must NOT permit.
           echo "$csp" | grep -qF '*.azurewebsites.net' \
             && { echo "::error::the CSP wildcards *.azurewebsites.net — name a host exactly or, better, do not name one at all now that search is same-origin"; exit 1; }
@@ -266,7 +265,7 @@ jobs:
           echo "$deployed_env" | grep -qF "window.__env.CONFIG_PATH = '/demi-search/config';" \
             || { echo "::error::the deployed env.js does not point CONFIG_PATH at /demi-search/config"; exit 1; }
           echo "$deployed_env" | grep -qF "window.__env.SEARCH_API_PATH = '';" \
-            || { echo "::error::the deployed env.js bakes an absolute SEARCH_API_PATH — rproxy serves /demi-search same-origin, and the config document supplies the value at runtime"; exit 1; }
+            || { echo "::error::the deployed env.js bakes an absolute SEARCH_API_PATH — Front Door serves /demi-search here, and the config document supplies the value at runtime"; exit 1; }
           echo "$deployed_env" | grep -qF "window.__env.ENVIRONMENT = 'test';" \
             || { echo "::error::the deployed env.js does not announce the test environment — the banner would be wrong"; exit 1; }
 
@@ -275,8 +274,8 @@ jobs:
             echo "NOTE: this endpoint has the test backend behind it (eagle-edge gives the next site a backend route),"
             echo "so it is the site to share for review. It shows test data."
           else
-            echo "NOTE: this raw Front Door hostname has no backend behind it —"
-            echo "the working site is the one rproxy serves, where the same bundle is same-origin."
+            echo "NOTE: this endpoint also serves test.projects.eao.gov.bc.ca,"
+            echo "with the test backend behind both hostnames. It shows test data."
           fi
 
       - name: Report failure to job summary

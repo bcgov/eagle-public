@@ -95,6 +95,8 @@
   z-index: var(--grid-z-calendar, 1020);
   box-sizing: border-box;
   overflow: auto;
+  /* A scroll past its end would move the page, and a page scroll closes it. */
+  overscroll-behavior: contain;
   padding: var(--layout-padding-small);
   background: var(--theme-gray-white);
   border: var(--layout-border-width-small) solid var(--theme-gray-50);

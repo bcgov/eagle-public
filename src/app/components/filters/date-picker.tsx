@@ -245,7 +245,8 @@ export function DatePicker({
               style={placeAt(calendar.anchor, CALENDAR_WIDTH, {
                 minBelow: CALENDAR_HEIGHT,
                 maxHeight: CALENDAR_HEIGHT,
-                minHeight: CALENDAR_HEIGHT,
+                // On a screen too short for it, the calendar fits the room and its days scroll.
+                minHeight: 0,
               })}
               onKeyDown={onCalendarKeyDown}
             >
