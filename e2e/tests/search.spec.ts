@@ -547,13 +547,21 @@ test('on a short screen every day of the calendar scrolls into view', async ({ p
   const calendar = page.getByRole('dialog', { name: 'Choose Posted from' });
   await expect(calendar).toBeInViewport({ ratio: 1 });
 
+  const fromEnd = () =>
+    calendar.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop);
   await calendar.hover();
   await page.mouse.wheel(0, 2000);
 
-  await expect
-    .poll(() => calendar.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop))
-    .toBe(0);
+  await expect.poll(fromEnd).toBe(0);
   await expect(calendar.locator('.rdp-day_button').last()).toBeInViewport({ ratio: 1 });
+
+  // One gesture stays with the box it started in; a second one from the end would scroll the page.
+  const pageTop = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 2000);
+  // Wheels land in order, so once one back up has moved the days, the one before it has landed.
+  await page.mouse.wheel(0, -40);
+  await expect.poll(fromEnd).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageTop);
   await expect(calendar).toBeVisible();
 });
 
