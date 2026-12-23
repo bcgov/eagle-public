@@ -37,7 +37,7 @@ describe('the curtain', () => {
      resetModules keeps transforms, so each test re-runs only module evaluation. */
   beforeAll(async () => {
     await Promise.all([import('app/routes'), import('../../test-utils')]);
-  });
+  }, 60_000);
 
   /** The header exists only outside the curtain, so it is the sign the site is open. */
   async function expectOpen(): Promise<void> {
