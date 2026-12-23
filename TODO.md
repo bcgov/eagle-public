@@ -29,7 +29,6 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 
 ## Search and home page
 
-- 2026-10-20 eagle-public: check on the next-line test site: a page-numbered search hit opens the PDF in the browser at that page (also a PDF over 32 MB); the From calendar shows an enabled day when only a To date is set; blocked on the next `target=next` test deploy with both fixes.
 
 ## Cleanup
 
