@@ -169,7 +169,8 @@ describe('comments', () => {
 
   /** The blue band, once the project name is in its h1. */
   async function findBanner(name = 'Site C'): Promise<HTMLElement> {
-    const heading = await screen.findByRole('heading', { level: 1, name });
+    // The first render in a worker pays jsdom and React warm-up, which can outlast the 1 s default.
+    const heading = await screen.findByRole('heading', { level: 1, name }, { timeout: 4000 });
     const band = heading.closest('.page-masthead.comment-banner');
     expect(band, 'the title is not in the comment banner').not.toBeNull();
     return band as HTMLElement;

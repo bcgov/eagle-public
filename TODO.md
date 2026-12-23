@@ -6,10 +6,7 @@ Read the Angular behaviour from `develop` with `git show origin/develop:<path>`.
 
 The app has no fallback to eagle-api, so each line blocks the cutover unless it says otherwise.
 
-- 2026-10-20 eagle-public: Email subscribe is hidden on test and prod: `NOTIFY_API` is in neither config document and eagle-notify has no prod deployment. Decide whether `v3.0.0` ships without it.
 - 2026-10-20 eagle-public: Once prod serves this line, set `NOTIFY_UPDATE_READER_LINKS=true` on eagle-demi prod so update emails link to `/updates/:id`; until then they link to the project page.
-- 2026-10-20 eagle-public: Not blocking: set `DEMI_PROJECTS_PATH` in the prod config document to match test (empty now; the app defaults to `/demi-projects`).
-- 2026-10-20 eagle-public: Not blocking: move `EAGLE_ANALYTICS_URL` from `/api/usage` to `/analytics` on test and prod, so it stops looking like an eagle-api call in the logs.
 - 2026-10-20 eagle-public: After cutover, check `eagle-logs-prod` `AzureDiagnostics`, category `FrontDoorAccessLog`: rows with `routingRuleName_s == "eagle-api"`, `referer_s` host `projects.eao.gov.bc.ca` or `www.`, referer path not under `/admin`, must be 0 apart from 302s of old document links.
 - 2026-10-20 eagle-public: When eagle-api retires, drop the 85 `CACUser` records and the `projectCAC` flag (18 projects). blocked on Daniel: wait for retirement, or act sooner?
 
@@ -32,15 +29,12 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 
 ## Search and home page
 
-- 2026-10-20 eagle-public: Check on test that `documents/<id>/download#page=N` keeps the `#page=` fragment through the presigned redirect, so passage links open the PDF at that page.
-- 2026-10-20 eagle-public: `pages/search/types/activities.tsx`: a stored link whose last segment has no file extension is named "Attached document" where it used to show the segment.
+- 2026-10-20 eagle-public: check on the next-line test site: a page-numbered search hit opens the PDF in the browser at that page (also a PDF over 32 MB); the From calendar shows an enabled day when only a To date is set; blocked on the next `target=next` test deploy with both fixes.
 
 ## Cleanup
 
 - 2026-10-20 eagle-public: `config/config.ts:216,220`: `surveyUrl()` and `showSurveyBanner()` have no consumer. Decide if the survey returns; if not, delete both and the `SURVEY_URL` and `SHOW_SURVEY_BANNER` keys.
-- 2026-10-21 eagle-public: `/search` scrolls sideways at 768 and 1024 px (page width 1183 and 1191). Causes: `table.display-grid__table` at 768, `.new-tab-hint__icon` and `.visually-hidden` spans at 1024. Header not involved.
 - 2026-10-29 eagle-public: `routes.tsx:71,83,112,124,147,153`: legacy redirects rebuild paths from router-decoded `projId` and `commentPeriodId` without `encodeURIComponent`, so an id holding `?` or `#` breaks the redirect.
 - 2026-11-02 eagle-public: `e2e/tests/page-layout.spec.ts`: move the `ready(page, 500)` calls to a locator, then delete the number branch of `ready()` in `e2e/support/helpers.ts`.
 - 2026-11-02 eagle-public: trim the six comment blocks over 2 lines in e2e/parity/states.ts (lines 1, 13, 21, 51, 95 and one more) to the non-obvious why only.
-- 2026-11-02 eagle-public: `src/env.js`: 8 comment blocks run past 2 lines (relative-paths note, `configEndpoint`, `CONFIG_PATH`, `API_LOCATION`, `SEARCH_API_PATH`, `CONTENT_SEARCH`, `EAGLE_ANALYTICS_URL`, `EXTENDED_PROJECT_PAGES`); trim each to the non-obvious why.
 - 2026-11-06 eagle-public: `src/app/layout/page-masthead.css`: 5 comment blocks run past 2 lines (lines 1, 7, 32, 51, 92); trim each to the non-obvious why.
