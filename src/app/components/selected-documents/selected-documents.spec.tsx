@@ -257,6 +257,21 @@ describe('the selected documents dialog', () => {
     expect(button('Remove selected (0)')).toBeDisabled();
   });
 
+  // A "Select all" on the page behind can finish after the dialog has opened.
+  it('lists a removed document unticked when it is selected again', async () => {
+    const { user } = await review([PERMIT, REPORT]);
+    await user.click(box('Select Water permit'));
+    await user.click(button('Remove Water permit'));
+    expect(listed()).toEqual(['Fish habitat report']);
+
+    act(() => {
+      setSelected([PERMIT]);
+    });
+
+    expect(box('Select Water permit')).not.toBeChecked();
+    expect(button('Remove selected (0)')).toBeDisabled();
+  });
+
   it('offers no filter for ten documents, which are quicker to read', async () => {
     await review(drawings(10));
 
