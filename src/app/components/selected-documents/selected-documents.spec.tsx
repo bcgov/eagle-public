@@ -77,7 +77,8 @@ let fetchMock: ReturnType<typeof vi.fn>;
 const dialog = () => screen.getByRole('dialog', { name: 'Selected documents' });
 const button = (name: string | RegExp) => within(dialog()).getByRole('button', { name });
 const queryButton = (name: string | RegExp) => within(dialog()).queryByRole('button', { name });
-const filterBox = () => within(dialog()).getByLabelText('Filter selected documents');
+const filterBox = () => within(dialog()).getByLabelText('Filter documents');
+const box = (name: string) => within(dialog()).getByRole('checkbox', { name });
 const status = () => within(dialog()).getByRole('status');
 
 /** The documents on screen, by the button that removes each: a folded group lists none. */
@@ -165,27 +166,110 @@ describe('the selected documents dialog', () => {
 
     expect(listed()).toEqual(['Water permit', 'Fish habitat report']);
     expect(button('Remove Fish habitat report')).toHaveFocus();
-    expect(status()).toHaveTextContent('Comment letter removed. 2 documents selected.');
+    expect(status()).toHaveTextContent('Comment letter removed. 2 documents left.');
   });
 
-  it('removes the documents of one project and moves to the next project', async () => {
+  it('moves to the previous Remove button when the last document is removed', async () => {
     const { user } = await review([PERMIT, LETTER, REPORT]);
 
-    await user.click(button('Remove these 2 from Alpha Mine'));
+    await user.click(button('Remove Fish habitat report'));
 
-    expect(listed()).toEqual(['Fish habitat report']);
-    expect(button(/Cedar Dam \(1\)/)).toHaveFocus();
-    expect(status()).toHaveTextContent('2 documents from Alpha Mine removed. 1 document selected.');
+    expect(button('Remove Comment letter')).toHaveFocus();
+  });
+
+  it('ticks a document without changing the selection or the download', async () => {
+    const { user, opener } = await review([
+      { ...PERMIT, size: 2 * 1024 * 1024 },
+      { ...LETTER, size: 3 * 1024 * 1024 },
+    ]);
+    expect(box('Select Water permit')).not.toBeChecked();
+
+    await user.click(box('Select Water permit'));
+
+    expect(box('Select Water permit')).toBeChecked();
+    expect(opener).toHaveTextContent('Review and download (2)');
+    expect(within(dialog()).getByText('2 of 100 documents').closest('p')).toHaveTextContent(
+      '2 of 100 documents, about 5.0 MB',
+    );
+    expect(button('Download 2 documents')).toBeInTheDocument();
+  });
+
+  it('removes the ticked documents from the selection and moves to Select all', async () => {
+    const { user, opener } = await review([PERMIT, LETTER, REPORT]);
+    expect(button('Remove selected (0)')).toBeDisabled();
+    await user.click(box('Select Water permit'));
+    await user.click(box('Select Fish habitat report'));
+
+    await user.click(button('Remove selected (2)'));
+
+    expect(listed()).toEqual(['Comment letter']);
+    expect(opener).toHaveTextContent('Review and download (1)');
+    expect(box('Select all')).toHaveFocus();
+    expect(status()).toHaveTextContent('2 documents removed. 1 document left.');
+    expect(button('Remove selected (0)')).toBeDisabled();
+  });
+
+  it('ticks the rest from a mixed Select all, and unticks them all on the next press', async () => {
+    const { user } = await review([PERMIT, LETTER, REPORT]);
+    await user.click(box('Select Comment letter'));
+    expect(box('Select all')).toBePartiallyChecked();
+
+    await user.click(box('Select all'));
+    expect(box('Select all')).toBeChecked();
+    expect(button('Remove selected (3)')).toBeEnabled();
+
+    await user.click(box('Select all'));
+    expect(box('Select all')).not.toBeChecked();
+    expect(button('Remove selected (0)')).toBeDisabled();
+  });
+
+  it('ticks the documents of one project from its heading', async () => {
+    const { user } = await review([PERMIT, LETTER, REPORT]);
+
+    await user.click(box('Select all documents in Alpha Mine'));
+    expect(box('Select Water permit')).toBeChecked();
+    expect(box('Select Comment letter')).toBeChecked();
+    expect(box('Select Fish habitat report')).not.toBeChecked();
+
+    await user.click(box('Select Water permit'));
+    expect(box('Select all documents in Alpha Mine')).toBePartiallyChecked();
   });
 
   it('removes everything at once and stays open to say so', async () => {
     const { user } = await review([PERMIT, REPORT]);
 
-    await user.click(button('Remove all'));
+    await user.click(box('Select all'));
+    await user.click(button('Remove selected (2)'));
 
-    expect(within(dialog()).getByText('No documents selected.')).toBeInTheDocument();
+    expect(within(dialog()).getByText('No documents in this list.')).toBeInTheDocument();
     expect(queryButton(/^Download/)).not.toBeInTheDocument();
     expect(dialog()).toHaveFocus();
+  });
+
+  it('forgets the ticked documents once closed', async () => {
+    const { user, opener } = await review([PERMIT, REPORT]);
+    await user.click(box('Select Water permit'));
+
+    await user.keyboard('{Escape}');
+    await user.click(opener);
+
+    expect(box('Select Water permit')).not.toBeChecked();
+    expect(button('Remove selected (0)')).toBeDisabled();
+  });
+
+  // A "Select all" on the page behind can finish after the dialog has opened.
+  it('lists a removed document unticked when it is selected again', async () => {
+    const { user } = await review([PERMIT, REPORT]);
+    await user.click(box('Select Water permit'));
+    await user.click(button('Remove Water permit'));
+    expect(listed()).toEqual(['Fish habitat report']);
+
+    act(() => {
+      setSelected([PERMIT]);
+    });
+
+    expect(box('Select Water permit')).not.toBeChecked();
+    expect(button('Remove selected (0)')).toBeDisabled();
   });
 
   it('offers no filter for ten documents, which are quicker to read', async () => {
@@ -227,8 +311,7 @@ describe('the selected documents dialog', () => {
 
     await user.type(filterBox(), '-');
 
-    expect(within(dialog()).getByText('No selected documents match "-".')).toBeInTheDocument();
-    expect(queryButton(/^Remove \d+ shown$/)).not.toBeInTheDocument();
+    expect(within(dialog()).getByText('No documents match "-".')).toBeInTheDocument();
   });
 
   it('reads the filter result out only once the typing stops', async () => {
@@ -256,28 +339,30 @@ describe('the selected documents dialog', () => {
     expect(button('Download 11 documents')).toBeInTheDocument();
   });
 
-  it('removes only the documents shown, then clears the filter and returns to its box', async () => {
+  it('ticks and removes only the documents shown, then clears the emptied filter', async () => {
     const { user } = await review([PERMIT, LETTER, REPORT, ...drawings(8)]);
+    await user.click(box('Select Fish habitat report'));
     await user.type(filterBox(), 'mine');
+    expect(button('Remove selected (0)')).toBeDisabled();
 
-    // Beside a filtered list, "Remove all" would not say which "all" it means.
-    expect(queryButton('Remove all')).not.toBeInTheDocument();
-    await user.click(button('Remove 2 shown'));
+    await user.click(box('Select all shown'));
+    await user.click(button('Remove selected (2)'));
 
-    expect(listed()).toHaveLength(9);
-    expect(listed()[0]).toBe('Fish habitat report');
     expect(filterBox()).toHaveValue('');
-    expect(filterBox()).toHaveFocus();
+    expect(listed()).toHaveLength(9);
+    expect(box('Select Fish habitat report')).toBeChecked();
+    expect(button('Remove selected (1)')).toBeEnabled();
   });
 
-  it('moves to the dialog when the documents shown were the last ones', async () => {
-    const { user } = await review(drawings(11));
-    await user.type(filterBox(), 'drawing');
+  it('keeps the filter while it still shows a document', async () => {
+    const { user } = await review([PERMIT, LETTER, ...drawings(9)]);
+    await user.type(filterBox(), 'mine');
 
-    await user.click(button('Remove 11 shown'));
+    await user.click(box('Select Water permit'));
+    await user.click(button('Remove selected (1)'));
 
-    expect(within(dialog()).getByText('No documents selected.')).toBeInTheDocument();
-    expect(dialog()).toHaveFocus();
+    expect(filterBox()).toHaveValue('mine');
+    expect(listed()).toEqual(['Comment letter']);
   });
 
   it.each([

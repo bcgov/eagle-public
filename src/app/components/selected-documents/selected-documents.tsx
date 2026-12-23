@@ -1,8 +1,7 @@
-import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { Modal } from 'app/components/modal/modal';
 import {
-  clearSelection,
   closeSelectionReview,
   MAX_JOBS_IN_FLIGHT,
   removeSelected,
@@ -69,7 +68,44 @@ function groupByProject(selection: DocumentSelection, text: string): ProjectGrou
   });
 }
 
-/** Mounted only while open, so the filter, the folds and the status line start fresh each time. */
+/** Picks one document or several: ticked when they all are, mixed when only some are. */
+function PickBox({
+  docs,
+  picked,
+  onPick,
+  className,
+  name,
+  children,
+}: {
+  docs: SelectedDocument[];
+  picked: ReadonlySet<string>;
+  onPick: (docs: SelectedDocument[]) => void;
+  className: string;
+  /** The accessible name, where the visible text does not give a good one. */
+  name?: string;
+  children?: ReactNode;
+}) {
+  const ticked = docs.filter((doc) => picked.has(doc.id)).length;
+  const all = ticked > 0 && ticked === docs.length;
+  return (
+    <label className={className}>
+      <input
+        type="checkbox"
+        className="display-grid__checkbox"
+        aria-label={name}
+        checked={all}
+        disabled={docs.length === 0}
+        ref={(input) => {
+          if (input) input.indeterminate = ticked > 0 && !all;
+        }}
+        onChange={() => onPick(docs)}
+      />
+      {children}
+    </label>
+  );
+}
+
+/** Mounted only while open, so the picks, filter, folds and status line start fresh each time. */
 function SelectionReview() {
   const selection = useSelection();
   const downloadInProgress = useDownloadInProgress();
@@ -79,6 +115,8 @@ function SelectionReview() {
   const filter = useRef<HTMLInputElement>(null);
   const announcement = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  // Rows ticked for "Remove selected". They have no say in what downloads.
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const [found, setFound] = useState('');
@@ -95,9 +133,10 @@ function SelectionReview() {
 
   const count = selection.size;
   const filtering = text.trim() !== '';
-  const groups = groupByProject(selection, text);
-  const matching = groups.filter((group) => group.shown.length > 0);
-  const shownIds = matching.flatMap((group) => group.shown.map((doc) => doc.id));
+  const matching = groupByProject(selection, text).filter((group) => group.shown.length > 0);
+  const shownDocs = matching.flatMap((group) => group.shown);
+  // Only what the filter shows, so a pick it hides is never removed.
+  const pickedShown = shownDocs.filter((doc) => picked.has(doc.id));
   const size = sizeEstimate(selectionSummary(selection));
 
   const isFolded = (key: string) =>
@@ -126,6 +165,14 @@ function SelectionReview() {
     );
   }
 
+  /** Unpicks the documents when all of them are picked, and otherwise picks them all. */
+  function pick(docs: SelectedDocument[]): void {
+    const next = new Set(picked);
+    const unpick = docs.every((doc) => picked.has(doc.id));
+    docs.forEach((doc) => (unpick ? next.delete(doc.id) : next.add(doc.id)));
+    setPicked(next);
+  }
+
   function focusOn(target: HTMLElement | null | undefined): void {
     (target ?? list.current?.closest('dialog'))?.focus();
   }
@@ -134,7 +181,8 @@ function SelectionReview() {
     clearTimeout(announcement.current);
     const left = count - ids.length;
     setFound('');
-    setNote(`${what} removed. ${left ? `${documents(left)} selected.` : 'No documents selected.'}`);
+    setNote(`${what} removed. ${left ? documents(left) : 'No documents'} left.`);
+    setPicked(new Set([...picked].filter((id) => !ids.includes(id))));
     removeSelected(ids);
   }
 
@@ -149,27 +197,16 @@ function SelectionReview() {
     remove([doc.id], doc.displayName);
   }
 
-  function removeGroup(event: MouseEvent<HTMLButtonElement>, group: ProjectGroup): void {
-    const section = event.currentTarget.closest('.selected-documents__group');
-    const neighbour = section?.nextElementSibling ?? section?.previousElementSibling;
-    focusOn(neighbour?.querySelector<HTMLElement>('.selected-documents__fold'));
+  function removePicked(event: MouseEvent<HTMLButtonElement>): void {
+    const selectAll = event.currentTarget.parentElement?.querySelector('input');
+    // The controls leave with the last document.
+    focusOn(pickedShown.length < count ? selectAll : null);
     remove(
-      group.shown.map((doc) => doc.id),
-      `${documents(group.shown.length)} from ${group.name}`,
+      pickedShown.map((doc) => doc.id),
+      documents(pickedShown.length),
     );
-  }
-
-  function removeShown(): void {
-    // The filter box leaves with the last document.
-    focusOn(shownIds.length < count ? filter.current : null);
-    remove(shownIds, documents(shownIds.length));
-    setText('');
-  }
-
-  function removeAll(): void {
-    focusOn(null);
-    clearSelection();
-    setNote('All documents removed. No documents selected.');
+    // With every match gone, the filter has nothing left to show.
+    if (pickedShown.length === shownDocs.length) setText('');
   }
 
   return (
@@ -181,26 +218,19 @@ function SelectionReview() {
     >
       {count > 0 && (
         <div className="selected-documents__summary">
-          <div className="selected-documents__line">
-            <p className="selected-documents__count">
-              <strong>
-                {count} of {SELECT_ALL_MAX} documents
-              </strong>
-              {size && `, ${size}`}
-              {count >= SELECT_ALL_MAX &&
-                '. You have reached the limit. Remove some documents to add others.'}
-            </p>
-            {!filtering && (
-              <button type="button" className="selected-documents__tool" onClick={removeAll}>
-                Remove all
-              </button>
-            )}
-          </div>
+          <p className="selected-documents__count">
+            <strong>
+              {count} of {SELECT_ALL_MAX} documents
+            </strong>
+            {size && `, ${size}`}
+            {count >= SELECT_ALL_MAX &&
+              '. You have reached the limit. Remove some documents to add others.'}
+          </p>
 
           {filterable && (
             <>
               <label className="selected-documents__label" htmlFor={filterId}>
-                Filter selected documents
+                Filter documents
               </label>
               <div className="selected-documents__filter">
                 <input
@@ -230,28 +260,45 @@ function SelectionReview() {
           )}
 
           {filtering && (
-            <div className="selected-documents__line selected-documents__line--shown">
-              <p className="selected-documents__shown">
-                Showing {shownIds.length} of {count}
-              </p>
-              {shownIds.length > 0 && (
-                <button type="button" className="selected-documents__tool" onClick={removeShown}>
-                  Remove {shownIds.length} shown
-                </button>
-              )}
-            </div>
+            <p className="selected-documents__shown">
+              Showing {shownDocs.length} of {count}
+            </p>
           )}
+
+          <div className="selected-documents__controls">
+            <PickBox
+              className="selected-documents__pick-all"
+              docs={shownDocs}
+              picked={picked}
+              onPick={pick}
+            >
+              {filtering ? 'Select all shown' : 'Select all'}
+            </PickBox>
+            <button
+              type="button"
+              className="selected-documents__danger"
+              disabled={pickedShown.length === 0}
+              onClick={removePicked}
+            >
+              Remove selected ({pickedShown.length})
+            </button>
+          </div>
         </div>
       )}
 
       <div className="selected-documents__list" ref={list}>
         {matching.map((group) => {
           const folded = isFolded(group.key);
-          const shown = group.shown.length;
-          const removeLabel = shown === 1 ? 'Remove this one' : `Remove these ${shown}`;
           return (
             <div className="selected-documents__group" key={group.key}>
               <div className="selected-documents__group-head">
+                <PickBox
+                  className="selected-documents__pick-group"
+                  docs={group.shown}
+                  picked={picked}
+                  onPick={pick}
+                  name={`Select all ${filtering ? 'shown ' : ''}documents in ${group.name}`}
+                />
                 <h3 className="selected-documents__project">
                   <button
                     type="button"
@@ -263,38 +310,43 @@ function SelectionReview() {
                       {folded ? 'chevron_right' : 'expand_more'}
                     </i>
                     <span>
-                      {group.name} ({filtering ? `${shown} of ${group.total}` : group.total})
+                      {group.name} (
+                      {filtering ? `${group.shown.length} of ${group.total}` : group.total})
                     </span>
                   </button>
                 </h3>
-                {groups.length > 1 && (
-                  <button
-                    type="button"
-                    className="selected-documents__tool"
-                    aria-label={`${removeLabel} from ${group.name}`}
-                    onClick={(event) => removeGroup(event, group)}
-                  >
-                    {removeLabel}
-                  </button>
-                )}
               </div>
               {!folded && (
                 <ul className="selected-documents__rows">
                   {group.shown.map((doc) => {
                     const meta = details(doc);
                     return (
-                      <li className="selected-documents__row" key={doc.id}>
-                        <div className="selected-documents__text">
-                          <p className="selected-documents__name">{doc.displayName}</p>
-                          {meta && <p className="selected-documents__meta">{meta}</p>}
-                        </div>
+                      <li
+                        className={`selected-documents__row${picked.has(doc.id) ? ' selected-documents__row--picked' : ''}`}
+                        key={doc.id}
+                      >
+                        <PickBox
+                          className="selected-documents__pick"
+                          docs={[doc]}
+                          picked={picked}
+                          onPick={pick}
+                          name={`Select ${doc.displayName}`}
+                        >
+                          <span className="selected-documents__text">
+                            <span className="selected-documents__name">{doc.displayName}</span>
+                            {meta && <span className="selected-documents__meta">{meta}</span>}
+                          </span>
+                        </PickBox>
                         <button
                           type="button"
                           className="selected-documents__remove"
                           aria-label={`Remove ${doc.displayName}`}
+                          title="Remove"
                           onClick={(event) => removeDocument(event, doc)}
                         >
-                          Remove
+                          <i className="material-icons" aria-hidden="true">
+                            close
+                          </i>
                         </button>
                       </li>
                     );
@@ -307,7 +359,7 @@ function SelectionReview() {
 
         {count === 0 && (
           <div className="selected-documents__empty">
-            <p className="selected-documents__empty-title">No documents selected.</p>
+            <p className="selected-documents__empty-title">No documents in this list.</p>
             <p className="selected-documents__empty-text">
               Tick documents on a project's Documents tab or in Search.
             </p>
@@ -315,9 +367,7 @@ function SelectionReview() {
         )}
         {count > 0 && matching.length === 0 && (
           <div className="selected-documents__empty">
-            <p className="selected-documents__empty-title">
-              No selected documents match "{text.trim()}".
-            </p>
+            <p className="selected-documents__empty-title">No documents match "{text.trim()}".</p>
           </div>
         )}
       </div>

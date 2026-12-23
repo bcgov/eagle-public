@@ -21,33 +21,44 @@
 
 .selected-documents .selected-documents__summary {
   flex: none;
-  padding: 0.75rem var(--layout-padding-large) var(--layout-padding-medium);
+  padding: var(--layout-padding-medium) var(--layout-padding-large) 0.75rem;
   border-bottom: var(--layout-border-width-small) solid var(--theme-gray-40);
-}
-
-.selected-documents .selected-documents__line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--layout-padding-xsmall) var(--layout-padding-medium);
-  min-height: 36px;
-}
-
-.selected-documents .selected-documents__line--shown {
-  margin-top: var(--layout-margin-small);
 }
 
 .selected-documents .selected-documents__count,
 .selected-documents .selected-documents__shown {
-  flex: 1 1 10rem;
   margin: 0;
   font: var(--typography-regular-small-body);
 }
 
 .selected-documents .selected-documents__shown {
-  flex-basis: 7.5rem;
+  margin-top: var(--layout-margin-small);
+}
+
+.selected-documents .selected-documents__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--layout-padding-xsmall) var(--layout-padding-medium);
+  margin-top: var(--layout-margin-small);
+}
+
+.selected-documents .selected-documents__pick-all {
+  display: flex;
+  align-items: center;
+  gap: var(--layout-padding-small);
+  min-height: 40px;
+  margin: 0;
   font: var(--typography-bold-small-body);
+  cursor: pointer;
+}
+
+/* Size and colour come from the grid's own rule for this class. */
+.selected-documents .display-grid__checkbox {
+  flex: none;
+  margin: 0;
+  cursor: pointer;
 }
 
 .selected-documents .selected-documents__label {
@@ -106,16 +117,22 @@
 
 .selected-documents .selected-documents__group-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--layout-padding-xsmall) var(--layout-padding-small);
   padding-block: var(--layout-padding-xsmall);
   border-bottom: var(--layout-border-width-small) solid var(--theme-gray-50);
 }
 
+/* The padding is the gap to the fold arrow, and widens the target past the checkbox. */
+.selected-documents .selected-documents__pick-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0;
+  padding-right: var(--layout-padding-small);
+  cursor: pointer;
+}
+
 .selected-documents .selected-documents__project {
-  flex: 1 1 10rem;
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
 }
@@ -145,20 +162,42 @@
   font-size: 18px;
 }
 
-/* Indented to the project name, past the fold arrow and its gap. */
+/* Indented past the project's checkbox, which lines the document names up with the project name. */
 .selected-documents .selected-documents__rows {
   margin: 0;
   padding: 0 0 0 24px;
   list-style: none;
 }
 
+/* Bleeds sideways so the picked tint clears the checkbox and the button. */
 .selected-documents .selected-documents__row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--layout-padding-medium);
-  padding-block: var(--layout-padding-small);
+  gap: var(--layout-padding-small);
+  margin-inline: calc(-1 * var(--layout-padding-xsmall));
+  padding-inline: var(--layout-padding-xsmall);
   border-bottom: var(--layout-border-width-small) solid var(--theme-gray-30);
+}
+
+/* The grid's own tint for a ticked row. */
+.selected-documents .selected-documents__row--picked {
+  background: var(--theme-blue-10);
+}
+
+.selected-documents .selected-documents__pick {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: var(--layout-padding-small);
+  min-width: 0;
+  margin: 0;
+  padding-block: var(--layout-padding-small);
+  cursor: pointer;
+}
+
+/* Centred on the first line of a name that wraps. */
+.selected-documents .selected-documents__pick .display-grid__checkbox {
+  margin-top: 2px;
 }
 
 .selected-documents .selected-documents__text {
@@ -166,31 +205,40 @@
 }
 
 .selected-documents .selected-documents__name {
-  margin: 0;
+  display: block;
   font: var(--typography-regular-small-body);
   overflow-wrap: anywhere;
 }
 
 .selected-documents .selected-documents__meta {
-  margin: 0;
+  display: block;
   color: var(--typography-color-secondary);
   font: var(--typography-regular-label);
 }
 
+/* The modal's own close button, smaller. */
 .selected-documents .selected-documents__remove {
+  display: inline-flex;
   flex: none;
-  min-height: 32px;
-  padding: 0 var(--layout-padding-xsmall);
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: none;
+  border-radius: var(--layout-border-radius-small);
   background: transparent;
   color: var(--typography-color-primary);
-  font: var(--typography-regular-small-body);
-  text-decoration: underline;
   cursor: pointer;
 }
 
+/* gray-40, because the paler hover grey is lost on a picked row's tint. */
 .selected-documents .selected-documents__remove:hover {
-  text-decoration-thickness: 2px;
+  background: var(--theme-gray-40);
+}
+
+.selected-documents .selected-documents__remove .material-icons {
+  font-size: 18px;
 }
 
 .selected-documents .selected-documents__empty {
@@ -239,6 +287,7 @@
 }
 
 .selected-documents .selected-documents__secondary,
+.selected-documents .selected-documents__danger,
 .selected-documents .selected-documents__primary {
   box-sizing: border-box;
   min-height: 40px;
@@ -274,6 +323,25 @@
   opacity: 0.6;
 }
 
+/* The B.C. Design System danger button, disabled state included. */
+.selected-documents .selected-documents__danger {
+  padding: 0 var(--layout-padding-medium);
+  border: none;
+  background: var(--surface-color-primary-danger-button-default);
+  color: var(--typography-color-primary-invert);
+  white-space: nowrap;
+}
+
+.selected-documents .selected-documents__danger:hover:not(:disabled) {
+  background: var(--surface-color-primary-danger-button-hover);
+}
+
+.selected-documents .selected-documents__danger:disabled {
+  background: var(--surface-color-primary-danger-button-disabled);
+  color: var(--typography-color-disabled);
+  cursor: not-allowed;
+}
+
 @media (width <= 575px) {
   .eagle-modal.selected-documents[open] {
     max-width: calc(100% - 2 * var(--layout-padding-small));
@@ -285,20 +353,21 @@
     padding: var(--layout-padding-small) var(--layout-padding-medium);
   }
 
-  .selected-documents .eagle-modal__close {
+  .selected-documents .eagle-modal__close,
+  .selected-documents .selected-documents__remove {
     width: 44px;
     height: 44px;
   }
 
   .selected-documents .selected-documents__summary {
-    padding: var(--layout-padding-small) var(--layout-padding-medium) 0.75rem;
+    padding: var(--layout-padding-small) var(--layout-padding-medium);
   }
 
-  .selected-documents .selected-documents__line,
+  .selected-documents .selected-documents__pick-all,
   .selected-documents .selected-documents__tool,
   .selected-documents .selected-documents__fold,
-  .selected-documents .selected-documents__remove,
   .selected-documents .selected-documents__secondary,
+  .selected-documents .selected-documents__danger,
   .selected-documents .selected-documents__primary {
     min-height: 44px;
   }
@@ -315,10 +384,6 @@
 
   .selected-documents .selected-documents__rows {
     padding-left: 0;
-  }
-
-  .selected-documents .selected-documents__row {
-    padding-block: 6px;
   }
 
   .selected-documents .selected-documents__foot {
