@@ -527,10 +527,36 @@ test('selecting a document offers it for download', async ({ page }) => {
 
   await firstRow.getByRole('checkbox').check();
 
-  await expect(page.locator('.display-grid__count')).toHaveText('1 selected');
-  await expect(page.getByRole('button', { name: 'Download 1' })).toBeVisible();
+  await expect(page.locator('.display-grid__count')).toHaveText(
+    '1 selected · 1–18 of 18 documents',
+  );
+  await expect(page.getByRole('button', { name: 'Review and download (1)' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+  expect(await gridCount(page)).toEqual({ first: 1, last: 18, total: 18 });
+});
+
+test('a selected document is listed under its project, and removing it empties the selection', async ({
+  page,
+}) => {
+  await openSearch(page, '/search?record=documents');
+  const checkbox = page.locator(ROWS).first().getByRole('checkbox');
+  await checkbox.check();
+  await page.getByRole('button', { name: 'Review and download (1)' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Selected documents' });
+  await expect(dialog.getByRole('heading', { level: 3, name: 'Cedar LNG (1)' })).toBeVisible();
+  await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await expect(dialog.getByRole('listitem')).toContainText(FIRST_DOCUMENT);
+
+  await dialog.getByRole('button', { name: `Remove ${FIRST_DOCUMENT}` }).click();
+
+  await expect(dialog.getByText('No documents selected.', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('listitem')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(checkbox).not.toBeChecked();
+  await expect(page.getByRole('button', { name: /^Review and download/ })).toHaveCount(0);
   expect(await gridCount(page)).toEqual({ first: 1, last: 18, total: 18 });
 });
 

@@ -2,7 +2,8 @@ import { act, fireEvent, getNodeText, screen, waitFor, within } from '@testing-l
 import userEvent from '@testing-library/user-event';
 import { track } from 'app/analytics/analytics';
 import { loadConfig } from 'app/config/config';
-import { clearSelection } from 'app/state/bulk-download';
+import { SelectedDocuments } from 'app/components/selected-documents/selected-documents';
+import { clearSelection, closeSelectionReview } from 'app/state/bulk-download';
 import { renderAt } from '../../../test-utils';
 import { TYPEAHEAD_DEBOUNCE_MS } from 'app/components/filters/typeahead';
 import type { SearchColumn } from './types';
@@ -284,6 +285,7 @@ beforeEach(async () => {
   window.__env = { logLevel: 4 };
   await loadConfig();
   clearSelection();
+  closeSelectionReview();
   trackMock.mockClear();
   stubApi();
 });
@@ -1436,12 +1438,24 @@ describe('the inside-documents scope', () => {
   it('ticks a passage row as the document its passages sit in', async () => {
     const user = userEvent.setup();
     const fetchMock = stubApi();
-    renderSearch('/search?scope=inside&keywords=habitat');
+    documents = [{ ...DOCUMENTS[0], projectName: 'Alpha Mine' }];
+    const element = (
+      <>
+        <UnifiedSearch />
+        <SelectedDocuments />
+      </>
+    );
+    renderAt('/search?scope=inside&keywords=habitat', [{ path: '/search', element }]);
 
     // The term itself is wrapped in a mark, so the assertion reads the words around it.
     await screen.findByText(/near the culvert/);
     await user.click(screen.getByRole('checkbox', { name: 'Select Fish habitat report' }));
-    await user.click(await screen.findByRole('button', { name: 'Download 1' }));
+    await user.click(await screen.findByRole('button', { name: 'Review and download (1)' }));
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Selected documents' }));
+    expect(dialog.getByRole('button', { name: /Alpha Mine \(1\)/ })).toBeInTheDocument();
+    expect(dialog.getByText('Letter · January 2, 2025 · 2.0 KB')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Download 1 document' }));
 
     // What the basket holds is the document, not the chunk: that is the id a download can fetch.
     const posted = fetchMock.mock.calls.find(([url]) => String(url).includes('/bulk-downloads'));
@@ -1456,13 +1470,44 @@ describe('the inside-documents scope', () => {
 
     await screen.findByText('Fish habitat report');
     await user.click(screen.getByRole('checkbox', { name: 'Select Fish habitat report' }));
-    expect(await screen.findByRole('button', { name: 'Download 1' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Review and download (1)' }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Inside documents' }));
 
     await screen.findByText(/near the culvert/);
     expect(screen.getByRole('checkbox', { name: 'Select Fish habitat report' })).toBeChecked();
-    expect(screen.getByRole('button', { name: 'Download 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review and download (1)' })).toBeInTheDocument();
+  });
+
+  it('keeps the selection through another record type and back', async () => {
+    const user = userEvent.setup();
+    renderSearch('/search');
+
+    await screen.findByText('Fish habitat report');
+    await user.click(screen.getByRole('checkbox', { name: 'Select Fish habitat report' }));
+    await user.click(pill(/^Projects/));
+    await screen.findByText('Alpha Mine');
+    await user.click(pill(/^Documents/));
+
+    expect(
+      await screen.findByRole('checkbox', { name: 'Select Fish habitat report' }),
+    ).toBeChecked();
+  });
+
+  it('keeps the selection when the filters are cleared', async () => {
+    const user = userEvent.setup();
+    const { router } = renderSearch('/search?nameContains=habitat');
+
+    await screen.findByText('Fish habitat report');
+    await user.click(screen.getByRole('checkbox', { name: 'Select Fish habitat report' }));
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+
+    await waitFor(() => expect(router.state.location.search).not.toContain('nameContains'));
+    expect(
+      await screen.findByRole('checkbox', { name: 'Select Fish habitat report' }),
+    ).toBeChecked();
   });
 
   it('badges the documents tab with what its own scope found, not the name matches', async () => {

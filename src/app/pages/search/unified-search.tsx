@@ -47,21 +47,17 @@ import {
   type SearchScope,
 } from 'app/components/display-grid/use-grid-url-state';
 import { TYPEAHEAD_DEBOUNCE_MS, typeaheadKeywords } from 'app/components/filters/typeahead';
+import { toggleDocument, toggleDocuments } from 'app/components/table/document-row';
 import { SubscribePopover } from 'app/components/subscribe-popover';
 import { contentSearchEnabled, getNotifyApi } from 'app/config/config';
 import { PageMasthead } from 'app/layout/page-masthead';
 import {
-  CAP_MESSAGE,
   clearSelection,
-  setSelected,
-  startDownload,
-  toggleSelected,
+  openSelectionReview,
   toSize,
-  useDownloadInProgress,
   useSelection,
-  MAX_JOBS_IN_FLIGHT,
+  type SelectedDocument,
 } from 'app/state/bulk-download';
-import { showToast } from 'app/state/toast';
 import { isSafeUrl } from 'app/utils/safe-url';
 import { documentDownloadUrl, documentInlineUrl } from 'app/utils/utils';
 import { takesFilter, toNativeFilters, typedText, withRowOptions } from './search-filters';
@@ -80,9 +76,6 @@ import { useTypeCounts } from './use-type-counts';
 import './unified-search.css';
 
 type Row = Record<string, unknown>;
-
-/** Selection bucket name. The unified page is what `/search` selects documents from. */
-const TABLE_ID = 'search';
 
 const SEARCH_LABEL = 'Search projects, documents, updates and comment periods';
 /** The full label is cut off in a 390px-wide field; the short hint fits, the label stays for screen readers. */
@@ -152,6 +145,29 @@ function toPassageRow(row: Row): PassageRow {
     author: null,
     passages,
     total: passages.length,
+  };
+}
+
+function rowId(row: Row): string {
+  // A chunk row is a document's passages, and `documentId` is the file the download asks for.
+  return String(row['documentId'] ?? row['id'] ?? '');
+}
+
+function rowLabel(row: Row): string {
+  return String(row['displayName'] ?? row['name'] ?? rowId(row));
+}
+
+/** A document row from either scope: the two name these fields the same. */
+function toSelected(row: Row): SelectedDocument {
+  const text = (field: string) => (row[field] ? String(row[field]) : undefined);
+  return {
+    id: rowId(row),
+    displayName: rowLabel(row),
+    size: toSize(row['fileSize']),
+    projectId: text('projectEagleId') ?? text('projectId'),
+    projectName: text('projectName'),
+    type: text('type'),
+    datePosted: text('datePosted'),
   };
 }
 
@@ -512,26 +528,11 @@ export function UnifiedSearch() {
   const template = inside ? 'list' : config.template;
   /** What the column picker offers. A list row draws itself, so it has no column to hide. */
   const pickableColumns = template === 'list' ? undefined : config.columns;
-  const selection = useSelection(TABLE_ID);
-  const downloadInProgress = useDownloadInProgress();
+  const selection = useSelection();
   const selectedIds = useMemo(() => [...selection.keys()], [selection]);
 
-  function rowId(row: Row): string {
-    // A chunk row is a document's passages, and `documentId` is the file the download asks for.
-    return String(row['documentId'] ?? row['id'] ?? '');
-  }
-
-  function rowLabel(row: Row): string {
-    return String(row['displayName'] ?? row['name'] ?? rowId(row));
-  }
-
   function toggleRow(row: Row): void {
-    const accepted = toggleSelected(TABLE_ID, {
-      id: rowId(row),
-      displayName: rowLabel(row),
-      size: toSize(row['fileSize']),
-    });
-    if (!accepted) showToast(CAP_MESSAGE, { type: 'warning' });
+    toggleDocument(toSelected(row));
   }
 
   /** The passage list hands back the document id it drew; the row it came from carries the rest. */
@@ -541,26 +542,12 @@ export function UnifiedSearch() {
   }
 
   function toggleAllOnPage(pageRows: Row[]): void {
-    const ids = pageRows.map(rowId);
-    if (ids.length > 0 && ids.every((id) => selection.has(id))) {
-      for (const row of pageRows) toggleRow(row);
-      return;
-    }
-    const accepted = setSelected(
-      TABLE_ID,
-      pageRows.map((row) => ({
-        id: rowId(row),
-        displayName: rowLabel(row),
-        size: toSize(row['fileSize']),
-      })),
-    );
-    if (!accepted) showToast(CAP_MESSAGE, { type: 'warning' });
+    toggleDocuments(pageRows.map(toSelected), selection);
   }
 
   function switchRecord(next: RecordType): void {
     if (next === record) return;
-    // Filters, sort and selection belong to one record type; the keyword carries across.
-    clearSelection(TABLE_ID);
+    // Filters and sort belong to one record type; the keyword and the selection carry across.
     setPanelOpen(false);
     setRecord(next);
   }
@@ -608,7 +595,6 @@ export function UnifiedSearch() {
 
   function clearEverything(): void {
     setDraft('');
-    clearSelection(TABLE_ID);
     clearAll();
   }
 
@@ -886,14 +872,8 @@ export function UnifiedSearch() {
               panelOpen={panelOpen}
               onTogglePanel={config ? () => setPanelOpen((open) => !open) : undefined}
               selectedCount={selectable ? selection.size : 0}
-              onClearSelection={() => clearSelection(TABLE_ID)}
-              onDownload={() => void startDownload()}
-              downloadDisabled={downloadInProgress}
-              downloadTitle={
-                downloadInProgress
-                  ? `${MAX_JOBS_IN_FLIGHT} downloads are already in progress. Wait for one to finish.`
-                  : undefined
-              }
+              onClearSelection={clearSelection}
+              onReviewSelection={openSelectionReview}
             />
           }
           chips={<ChipRow chips={chips} onRemove={removeChip} onClearAll={clearEverything} />}

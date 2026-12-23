@@ -208,7 +208,7 @@ function JobRows({
   const state = query.data;
   const status = state?.status;
   const queryError = query.error;
-  // demi-api no longer knows the job: the zip is swept or expired, so retrying cannot bring it back.
+  // demi-api does not know the job: the zip is swept or expired, so retrying cannot bring it back.
   const jobGone =
     query.isError &&
     queryError instanceof ApiError &&
@@ -328,9 +328,8 @@ function JobRows({
 }
 
 /**
- * The transfer panel, mounted once for the whole app: it stays put as the reader moves around the
- * site. Jobs live in memory only, so leaving or reloading ends them; closing the panel forgets
- * them, collapsing it keeps the polls running.
+ * The transfer panel, mounted once for the whole app. Jobs live in memory only, so a reload ends
+ * them; closing the panel forgets them, collapsing it keeps the polls running.
  */
 export function DownloadPanel() {
   const jobs = useJobs();
@@ -338,7 +337,7 @@ export function DownloadPanel() {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const inFlight = jobs.filter((job) => !isTerminal(job.status)).map((job) => job.id);
-  // A joined key, so the listeners are not torn down and rebuilt on every unrelated render.
+  // A joined key, so an unrelated render does not re-register the listeners.
   const inFlightKey = inFlight.join(',');
 
   useEffect(() => {
@@ -398,7 +397,7 @@ export function DownloadPanel() {
       </div>
 
       <div className="download-panel__body">
-        {!collapsed && startError && (
+        {startError && (
           <StatusRows>
             <Row icon={WARNING} tone="error">
               {startError}

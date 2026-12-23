@@ -174,30 +174,8 @@ export async function expectA11ySmoke(page: Page): Promise<{ skipLinks: number }
 }
 
 /**
- * The table header bar's count: "Showing 10 of 348 results", "1,284 comments" (one page) or "No
- * comments", each as { shown, total }. The display grid's count is `gridCount`.
- */
-export async function pageCount(page: Page): Promise<{ shown: number; total: number }> {
-  const text = await page.locator('.table-header-bar__count').first().innerText();
-  if (/^no\s+\S+/i.test(text.trim())) {
-    return { shown: 0, total: 0 };
-  }
-  const showing = text.match(/Showing\s+([\d,]+)\s+of\s+([\d,]+)/i);
-  if (showing) {
-    return {
-      shown: Number(showing[1].replace(/,/g, '')),
-      total: Number(showing[2].replace(/,/g, '')),
-    };
-  }
-  const single = text.match(/^([\d,]+)\s+\S+/);
-  expect(single, `unexpected page count text: "${text}"`).not.toBeNull();
-  const n = Number(single![1].replace(/,/g, ''));
-  return { shown: n, total: n };
-}
-
-/**
  * The display grid's count: "1–25 of 340 projects" -> { 1, 25, 340 }; "No projects" is all zeros.
- * A selection shows "3 selected" instead, so callers that select rows read the text themselves.
+ * A selection puts "3 selected · " in front, which this rejects: clear it or read the text instead.
  */
 export async function gridCount(
   page: Page,

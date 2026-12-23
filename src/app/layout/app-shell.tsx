@@ -4,6 +4,7 @@ import type { GetScrollRestorationKeyFunction } from 'react-router';
 import { SiteHeader } from './site-header';
 import { SiteFooter } from './site-footer';
 import { DownloadPanel } from 'app/components/download-panel';
+import { SelectedDocuments } from 'app/components/selected-documents/selected-documents';
 import { ToastContainer } from 'app/components/toast-container';
 import { Gate } from './gate';
 import { useGateOpen } from 'app/state/gate';
@@ -163,6 +164,7 @@ export function AppShell() {
         </i>
       </a>
 
+      <SelectedDocuments />
       <DownloadPanel />
       <ToastContainer />
     </div>

@@ -50,14 +50,13 @@ interface DocumentLabel {
   datePosted?: string;
   type?: string;
   fileSize?: number;
+  projectId?: string;
+  projectEagleId?: string;
+  projectName?: string;
 }
 
-export interface PassageGroup {
+export interface PassageGroup extends Omit<DocumentLabel, 'id'> {
   documentId: string;
-  displayName?: string;
-  datePosted?: string;
-  type?: string;
-  fileSize?: number;
   /** In rank order, as the page of passages listed them. */
   passages: { snippet: string; pageNumber?: number; pageNumbered: boolean }[];
 }
@@ -108,6 +107,9 @@ export async function passagePage(
       datePosted: label?.datePosted,
       type: label?.type,
       fileSize: label?.fileSize,
+      projectId: label?.projectId,
+      projectEagleId: label?.projectEagleId,
+      projectName: label?.projectName,
     };
   });
   return { rows: grouped, total: total ?? rows.length };

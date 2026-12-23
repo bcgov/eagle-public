@@ -4,6 +4,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { renderAt } from '../../test-utils';
 import { routes } from 'app/routes';
 import { page } from 'app/analytics/analytics';
+import { closeSelectionReview, openSelectionReview } from 'app/state/bulk-download';
 import type { InitialEntry } from 'react-router';
 import { AppShell, SCROLL_KEYS_CAP, SCROLL_KEYS_STORAGE_KEY } from './app-shell';
 
@@ -41,6 +42,16 @@ describe('app shell', () => {
     const skip = await screen.findByRole('link', { name: 'Skip to main content' });
     expect(skip).toHaveAttribute('href', '#main-content');
     expect(document.querySelector('main#main-content')).not.toBeNull();
+  });
+
+  it('holds the selected documents dialog, for the grid of any page to open', async () => {
+    onTestFinished(() => act(closeSelectionReview));
+    renderShell();
+    await screen.findByRole('banner');
+
+    act(openSelectionReview);
+
+    expect(screen.getByRole('dialog', { name: 'Selected documents' })).toBeInTheDocument();
   });
 
   it('posts one Page Viewed on mount and one per navigation, even under StrictMode', async () => {

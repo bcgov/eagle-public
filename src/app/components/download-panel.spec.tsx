@@ -112,7 +112,7 @@ describe('DownloadPanel', () => {
     return fetchMock.mock.calls.filter(([url]) => String(url).includes(jobId)).length;
   }
 
-  /** What the toolbar's Download button does, from the state module both share. */
+  /** What Download in the selected documents dialog does, from the state module both share. */
   async function startDownload(store: typeof import('app/state/bulk-download')): Promise<void> {
     await act(async () => {
       await store.startDownload();
@@ -148,7 +148,7 @@ describe('DownloadPanel', () => {
       },
     ];
     const panel = await mount();
-    panel.store.setSelected('documents', [ALPHA, BETA]);
+    panel.store.setSelected([ALPHA, BETA]);
     panel.render();
 
     await startDownload(panel.store);
@@ -188,7 +188,7 @@ describe('DownloadPanel', () => {
       });
     statusResponses = [{ id: 'job-1', status: 'running', partCount: 1, partsReady: 0 }];
     const panel = await mount();
-    panel.store.setSelected('documents', [
+    panel.store.setSelected([
       { ...ALPHA, size: 2 * 1024 * 1024 },
       { ...BETA, size: 3 * 1024 * 1024 },
     ]);
@@ -415,7 +415,7 @@ describe('DownloadPanel', () => {
   it('explains a 429 in the panel rather than looking like a failure', async () => {
     postResponse = () => new Response('{}', { status: 429, statusText: 'Too Many Requests' });
     const panel = await mount();
-    panel.store.setSelected('documents', [ALPHA, BETA]);
+    panel.store.setSelected([ALPHA, BETA]);
     panel.render();
 
     await startDownload(panel.store);
@@ -430,7 +430,7 @@ describe('DownloadPanel', () => {
   it('says so when bulk download is switched off at the backend', async () => {
     postResponse = () => new Response('{}', { status: 503, statusText: 'Service Unavailable' });
     const panel = await mount();
-    panel.store.setSelected('documents', [ALPHA, BETA]);
+    panel.store.setSelected([ALPHA, BETA]);
     panel.render();
 
     await startDownload(panel.store);
@@ -441,7 +441,7 @@ describe('DownloadPanel', () => {
   it('shows any other failed start in the panel', async () => {
     postResponse = () => new Response('{}', { status: 500, statusText: 'Server Error' });
     const panel = await mount();
-    panel.store.setSelected('documents', [ALPHA, BETA]);
+    panel.store.setSelected([ALPHA, BETA]);
     panel.render();
 
     await startDownload(panel.store);
@@ -451,13 +451,28 @@ describe('DownloadPanel', () => {
     ).toBeInTheDocument();
   });
 
-  it('takes the presigned URL straight away for a single document, with no job or panel', async () => {
+  it('shows a failed start while collapsed, and still no job rows', async () => {
+    postResponse = () => new Response('{}', { status: 503, statusText: 'Service Unavailable' });
+    statusResponses = [{ id: 'job-9', status: 'running', partCount: 1, partsReady: 0 }];
+    const panel = await mount({ id: 'job-9', count: 4, startedAt: Date.now() });
+    panel.store.setSelected([ALPHA, BETA]);
+    panel.render();
+    await tick(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse download panel' }));
+
+    await startDownload(panel.store);
+
+    expect(screen.getByText('Bulk download is not available right now.')).toBeInTheDocument();
+    expect(screen.queryByText('Zipping 4 documents…')).not.toBeInTheDocument();
+  });
+
+  it('takes the presigned URL straight away for a single document,with no job or panel', async () => {
     postResponse = () =>
       new Response(JSON.stringify({ url: 'https://nrs.example/one.pdf', single: true }), {
         status: 200,
       });
     const panel = await mount();
-    panel.store.setSelected('documents', [ALPHA]);
+    panel.store.setSelected([ALPHA]);
     const { container } = panel.render();
 
     await startDownload(panel.store);
@@ -491,8 +506,8 @@ describe('DownloadPanel', () => {
   });
 
   /**
-   * A job id demi-api no longer knows - swept, expired, or left over from another environment -
-   * used to pin the panel on "Zipping…" and poll for the rest of the hour.
+   * demi-api answers 404 for a job that is swept, expired or from another environment. Kept, it
+   * would hold the panel on "Zipping…" and go on polling.
    */
   it('drops a job the status endpoint answers 404 for, and stops polling', async () => {
     statusStatus = 404;
@@ -535,7 +550,7 @@ describe('DownloadPanel', () => {
     expect(screen.getByText('Zipping 40 documents…')).toBeInTheDocument();
   });
 
-  /** Three jobs demi-api no longer knows are three jobs it is no longer preparing. */
+  /** Three jobs demi-api answers 404 for are three jobs it is not preparing. */
   it('releases the next download when the status poll answers 404', async () => {
     statusStatus = 404;
     const panel = await mount(
@@ -784,13 +799,13 @@ describe('DownloadPanel', () => {
 
       const inProgress = renderHook(() => panel.store.useDownloadInProgress());
       for (const count of [1, 2]) {
-        panel.store.setSelected('documents', [ALPHA, BETA]);
+        panel.store.setSelected([ALPHA, BETA]);
         await startDownload(panel.store);
         expect(document.querySelectorAll('.download-panel__job')).toHaveLength(count);
         expect(inProgress.result.current).toBe(false);
       }
 
-      panel.store.setSelected('documents', [ALPHA, BETA]);
+      panel.store.setSelected([ALPHA, BETA]);
       await startDownload(panel.store);
 
       expect(document.querySelectorAll('.download-panel__job')).toHaveLength(3);
@@ -959,7 +974,7 @@ describe('DownloadPanel', () => {
       await tick(0);
 
       expect(screen.getByText('Download cancelled.')).toBeInTheDocument();
-      // Three jobs is demi-api's limit; the cancelled one no longer counts against it.
+      // Three jobs is demi-api's limit, and a cancelled one does not count against it.
       expect(renderHook(() => panel.store.useDownloadInProgress()).result.current).toBe(false);
     });
   });

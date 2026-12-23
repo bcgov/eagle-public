@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { track } from 'app/analytics/analytics';
 import { DisplayGrid } from 'app/components/display-grid/display-grid';
@@ -7,7 +7,7 @@ import { GridToolbar } from 'app/components/display-grid/grid-toolbar';
 import type { ListRowField } from 'app/components/display-grid/list-row';
 import { SearchFilterTemplate } from 'app/components/filters/search-filter-template';
 import type { SearchPackage } from 'app/components/filters/filter-object';
-import { toggleRow } from 'app/components/table/document-row';
+import { toggleDocument } from 'app/components/table/document-row';
 import { tableObject } from 'app/components/table/table-object';
 import {
   getFiltersFromParams,
@@ -23,14 +23,14 @@ import { usePageSelection } from 'app/components/table/use-page-selection';
 import { bulkDownloadEnabled } from 'app/config/config';
 import {
   clearSelection,
-  MAX_JOBS_IN_FLIGHT,
+  openSelectionReview,
   selectAllMatching,
-  startDownload,
-  useDownloadInProgress,
+  toSize,
   useSelection,
+  type SelectedDocument,
 } from 'app/state/bulk-download';
 import { ANONYMOUS_ROW_DEPTH, documentFilters, reachableTotal } from 'app/api/document';
-import { createProjectTabModifiers } from 'app/utils/utils';
+import { createProjectTabModifiers, idToListName } from 'app/utils/utils';
 import { documentColumns, type DocumentRow } from './document-columns';
 import { buildDocumentFilters, DATE_FILTER_LIST, filterListFrom } from './document-filters';
 import { useProjectContext } from './project-context';
@@ -53,6 +53,13 @@ interface ProjectDocumentTabProps {
   /** Reports filter use to analytics. Only the main Documents tab does. */
   trackFilters?: boolean;
 }
+
+/** A row off the page or off select-all, which type `datePosted` differently. */
+type SelectableRow = Pick<DocumentRow, '_id' | 'displayName' | 'type' | 'internalSize'> & {
+  datePosted?: string | Date;
+  project?: string;
+  projectName?: string;
+};
 
 /** Counts by filter, for the Document Filters Applied analytics event. */
 function countFilters(queryFilters: Params): Record<string, number | boolean> {
@@ -88,7 +95,7 @@ export function ProjectDocumentTab({
   groupedFilters = false,
   trackFilters = false,
 }: ProjectDocumentTabProps) {
-  const { projId, lists } = useProjectContext();
+  const { project, projId, lists } = useProjectContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const params = useMemo(() => paramsToObject(searchParams), [searchParams]);
 
@@ -137,7 +144,7 @@ export function ProjectDocumentTab({
 
   const columns = useMemo(() => documentColumns(lists, showFeatured), [lists, showFeatured]);
 
-  // The selection helpers read the page off a table object, which is also what select-all reruns.
+  // The selection helpers read the page off a table object.
   const data = useMemo(
     () => ({
       ...base,
@@ -148,19 +155,32 @@ export function ProjectDocumentTab({
     [base, rows, result.totalListItems],
   );
 
+  const projectName = project?.name;
+  const toSelected = useCallback(
+    (row: SelectableRow): SelectedDocument => ({
+      id: row._id,
+      displayName: row.displayName ?? row._id,
+      size: toSize(row.internalSize),
+      projectId: row.project ?? projId,
+      // The row has the name while the project is still loading; a notification's row never does.
+      projectName: projectName ?? row.projectName,
+      type: idToListName(row.type ?? '', lists),
+      datePosted: row.datePosted,
+    }),
+    [lists, projId, projectName],
+  );
+
   const {
     selectable,
     selectedCount,
-    selectedSizeText,
     showSelectAll,
     selectAllText,
     selectAllLabel,
     selectAllTitle,
     toggleAllOnPage,
-  } = usePageSelection(data);
-  const selection = useSelection(tableId);
+  } = usePageSelection(data, toSelected);
+  const selection = useSelection();
   const selectedIds = useMemo(() => [...selection.keys()], [selection]);
-  const downloadInProgress = useDownloadInProgress();
 
   function submit(next: Params): void {
     setSearchParams(toSearchParams(next), { replace: true });
@@ -244,7 +264,7 @@ export function ProjectDocumentTab({
         rowId={(row) => row._id}
         rowLabel={(row) => row.displayName ?? row._id}
         selectedIds={selectedIds}
-        onToggleRow={(row) => toggleRow(tableId, row)}
+        onToggleRow={(row) => toggleDocument(toSelected(row))}
         onToggleAllOnPage={() => toggleAllOnPage()}
         toolbar={
           <GridToolbar<DocumentRow>
@@ -255,25 +275,15 @@ export function ProjectDocumentTab({
             loading={pending}
             narrowed={!!params['keywords'] || Object.keys(activeFilters).length > 0}
             selectedCount={selectable ? selectedCount : 0}
-            onClearSelection={() => clearSelection()}
-            onDownload={() => void startDownload()}
-            downloadDisabled={downloadInProgress}
-            downloadTitle={
-              downloadInProgress
-                ? `${MAX_JOBS_IN_FLIGHT} downloads are already in progress. Wait for one to finish.`
-                : undefined
-            }
-            /* The size the reader decides on, so it goes on the button they decide with. */
-            downloadLabel={`Download ${selectedCount.toLocaleString()}${
-              selectedSizeText ? ` (${selectedSizeText})` : ''
-            }`}
+            onClearSelection={clearSelection}
+            onReviewSelection={openSelectionReview}
             selectAll={
               showSelectAll
                 ? {
                     text: selectAllText,
                     label: selectAllLabel,
                     title: selectAllTitle,
-                    onSelect: () => void selectAllMatching(tableId, query),
+                    onSelect: () => void selectAllMatching(query, toSelected),
                   }
                 : undefined
             }
