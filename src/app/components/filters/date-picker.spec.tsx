@@ -332,6 +332,16 @@ describe('DatePicker', () => {
       expect(screen.getByRole('button', { name: /February 10th, 2026/ })).toHaveFocus();
     });
 
+    it('opens on this month and can go later when the earliest date is in the past', async () => {
+      renderPicker('', { minDate: new Date('2024-06-10T00:00:00Z') });
+
+      await openFromButton();
+      expect(screen.getByRole('grid', { name: 'April 2025' })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Go to the Next Month' }));
+
+      expect(screen.getByRole('grid', { name: 'May 2025' })).toBeInTheDocument();
+    });
+
     it('takes up a bound that arrived after it was first shown', async () => {
       const { rerender } = renderPicker();
       rerender('', { maxDate: JUNE_30 });
