@@ -1338,7 +1338,8 @@ describe('the inside-documents scope', () => {
       'names the page the index gave, and keeps the place of a passage without one',
       [{ ...PASSAGE_ROWS[0], pageNumbered: true, pageNumber: 170 }, PASSAGE_ROWS[1]],
       ['Page 170', 'Passage 2'],
-      ['page=170'],
+      '/demi-search/documents/d1/download?inline=1',
+      ['/demi-search/documents/d1/download?inline=1#page=170'],
     ],
     [
       'names every page the index gave, each linking into the file',
@@ -1347,12 +1348,17 @@ describe('the inside-documents scope', () => {
         { ...PASSAGE_ROWS[1], pageNumber: 7, pageNumbered: true },
       ],
       ['Page 3', 'Page 7'],
-      ['page=3', 'page=7'],
+      '/demi-search/documents/d1/download?inline=1',
+      [
+        '/demi-search/documents/d1/download?inline=1#page=3',
+        '/demi-search/documents/d1/download?inline=1#page=7',
+      ],
     ],
     [
       'counts passages with no page, even where a page number came with them',
       PASSAGE_ROWS,
       ['Passage 1', 'Passage 2'],
+      '/demi-search/documents/d1/download?redirect=1',
       [],
     ],
     [
@@ -1362,9 +1368,10 @@ describe('the inside-documents scope', () => {
         { ...PASSAGE_ROWS[1], documentId: 'd2', pageNumbered: true, pageNumber: 0 },
       ],
       ['Passage 1', 'Passage 1'],
+      '/demi-search/documents/d1/download?redirect=1',
       [],
     ],
-  ])('%s', async (_case, rows, labels, pageFragments) => {
+  ])('%s', async (_case, rows, labels, titleHref, pageHrefs) => {
     passages = rows;
     renderSearch('/search?scope=inside&keywords=habitat');
 
@@ -1372,8 +1379,10 @@ describe('the inside-documents scope', () => {
     // Own text only: a page link's textContent also carries its new-tab hint.
     expect(locators.map((locator) => getNodeText(locator))).toEqual(labels);
     const pageLinks = screen.queryAllByRole('link', { name: /^Page / });
-    expect(pageLinks.map((link) => link.getAttribute('href')?.split('#')[1])).toEqual(
-      pageFragments,
+    expect(pageLinks.map((link) => link.getAttribute('href'))).toEqual(pageHrefs);
+    expect(screen.getByRole('link', { name: /^Fish habitat report/ })).toHaveAttribute(
+      'href',
+      titleHref,
     );
   });
 

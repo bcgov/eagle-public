@@ -59,7 +59,7 @@ import {
   type SelectedDocument,
 } from 'app/state/bulk-download';
 import { isSafeUrl } from 'app/utils/safe-url';
-import { documentDownloadUrl } from 'app/utils/utils';
+import { documentDownloadUrl, documentInlineUrl } from 'app/utils/utils';
 import { takesFilter, toNativeFilters, typedText, withRowOptions } from './search-filters';
 import {
   nounOf,
@@ -132,8 +132,10 @@ function toHit(passage: PassageGroup['passages'][number], index: number): Passag
 function toPassageRow(row: Row): PassageRow {
   const group = row as unknown as PassageGroup;
   const name = group.displayName || 'Untitled document';
-  const href = documentDownloadUrl({ _id: group.documentId, displayName: name });
   const passages = group.passages.map(toHit);
+  // `redirect=1` ends at an attachment, which drops `#page=N`; only the inline view keeps it.
+  const urlFor = passages.some((hit) => hit.pageNumbered) ? documentInlineUrl : documentDownloadUrl;
+  const href = urlFor({ _id: group.documentId, displayName: name });
   return {
     id: group.documentId,
     name,

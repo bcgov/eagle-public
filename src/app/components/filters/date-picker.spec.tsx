@@ -1,23 +1,32 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DatePicker } from './date-picker';
 
 const FORMAT_ERROR = 'Use YYYY-MM-DD, for example 2025-06-01';
 
-function field(value: string, onChange: (value: string) => void) {
+interface Bounds {
+  minDate?: Date;
+  maxDate?: Date;
+}
+
+function field(value: string, onChange: (value: string) => void, bounds: Bounds) {
   return (
     <>
       <label htmlFor="posted">Posted from</label>
-      <DatePicker id="posted" label="Posted from" value={value} onChange={onChange} />
+      <DatePicker id="posted" label="Posted from" value={value} onChange={onChange} {...bounds} />
     </>
   );
 }
 
-function renderPicker(value = '') {
+function renderPicker(value = '', bounds: Bounds = {}) {
   const onChange = vi.fn();
-  const view = render(field(value, onChange));
-  return { onChange, rerender: (next: string) => view.rerender(field(next, onChange)) };
+  const view = render(field(value, onChange, bounds));
+  return {
+    onChange,
+    rerender: (next: string, nextBounds = bounds) =>
+      view.rerender(field(next, onChange, nextBounds)),
+  };
 }
 
 function input() {
@@ -289,5 +298,65 @@ describe('DatePicker', () => {
 
     expect(input()).toHaveValue('2024-13-45');
     expect(screen.getByRole('alert')).toHaveTextContent(FORMAT_ERROR);
+  });
+
+  describe('with a bound outside the month it would open on', () => {
+    const JUNE_30 = new Date('2024-06-30T00:00:00Z');
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2025-04-25T19:00:00.000Z'));
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    async function openFromButton() {
+      await userEvent.click(screen.getByRole('button', { name: 'Choose Posted from' }));
+    }
+
+    it('opens an empty field on the month of an earlier latest date, with focus on a day', async () => {
+      renderPicker('', { maxDate: JUNE_30 });
+
+      await openFromButton();
+
+      expect(screen.getByRole('grid', { name: 'June 2024' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /June 1st, 2024/ })).toHaveFocus();
+    });
+
+    it('opens on the month of an earliest date in the next year', async () => {
+      renderPicker('', { minDate: new Date('2026-02-10T00:00:00Z') });
+
+      await openFromButton();
+
+      expect(screen.getByRole('grid', { name: 'February 2026' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /February 10th, 2026/ })).toHaveFocus();
+    });
+
+    it('opens on this month and can go later when the earliest date is in the past', async () => {
+      renderPicker('', { minDate: new Date('2024-06-10T00:00:00Z') });
+
+      await openFromButton();
+      expect(screen.getByRole('grid', { name: 'April 2025' })).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Go to the Next Month' }));
+
+      expect(screen.getByRole('grid', { name: 'May 2025' })).toBeInTheDocument();
+    });
+
+    it('takes up a bound that arrived after it was first shown', async () => {
+      const { rerender } = renderPicker();
+      rerender('', { maxDate: JUNE_30 });
+
+      await openFromButton();
+
+      expect(screen.getByRole('grid', { name: 'June 2024' })).toBeInTheDocument();
+    });
+
+    it('opens on the month of the bound that a typed date is past', async () => {
+      renderPicker('2025-01-15', { maxDate: JUNE_30 });
+
+      await openFromButton();
+
+      expect(screen.getByRole('grid', { name: 'June 2024' })).toBeInTheDocument();
+    });
   });
 });

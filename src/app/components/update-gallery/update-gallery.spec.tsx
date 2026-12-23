@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UpdateImage } from 'app/api/updates';
@@ -60,6 +60,9 @@ describe('ImageCaption', () => {
 });
 
 describe('UpdateGallery', () => {
+  // The viewer is a lazy import; loaded cold under load it outlasts the 1 s `findByRole` limit.
+  beforeAll(() => import('./update-lightbox'), 60_000);
+
   it('renders nothing, not even its heading, for an Update with no photos', () => {
     const { container } = render(<UpdateGallery images={[]} headingLevel={3} />);
 
