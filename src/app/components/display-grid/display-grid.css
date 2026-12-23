@@ -875,3 +875,67 @@
     justify-content: center;
   }
 }
+
+/* Ticking a row adds controls to the bar, so there it may not wrap: a new line would move the rows.
+   What gives way is the range, which wraps under the count's one line, unseen but still read out. */
+@media (width >= 576px) {
+  .display-grid__bar--selected,
+  .display-grid__bar--selected .display-grid__bar-group {
+    flex-wrap: nowrap;
+  }
+
+  /* Taller than the count it sits beside, which alone sets the line's height while nothing is ticked. */
+  .display-grid__bar--selected .display-grid__clear {
+    margin-block: calc((1lh - 32px) / 2);
+  }
+
+  .display-grid__bar--selected .display-grid__bar-group > :not(.display-grid__count) {
+    flex-shrink: 0;
+  }
+
+  .display-grid__bar--selected .display-grid__count {
+    height: 1lh;
+    overflow: hidden;
+  }
+
+  .display-grid__selected-count,
+  .display-grid__range {
+    display: inline-block;
+    white-space: pre;
+  }
+}
+
+@media (width >= 720px) {
+  .display-grid__bar--selected .display-grid__bar-group--tools {
+    flex-shrink: 0;
+  }
+}
+
+/* With the scope switch in it the bar is too full for one line here, so it takes two in both states. */
+@media (720px <= width < 1024px) {
+  .display-grid__bar--scoped {
+    flex-wrap: wrap;
+  }
+
+  .display-grid__bar--scoped .display-grid__bar-group--tools {
+    flex-basis: 100%;
+  }
+}
+
+/* From here one line in both states. A long count with nothing ticked folds in two inside the bar's
+   own height, which the negative margin leaves room for, instead of pushing the tools down. */
+@media (width >= 1024px) {
+  .display-grid__bar--scoped,
+  .display-grid__bar--scoped .display-grid__bar-group {
+    flex-wrap: nowrap;
+  }
+
+  .display-grid__bar--scoped .display-grid__bar-group--tools,
+  .display-grid__bar--scoped .display-grid__bar-group > :not(.display-grid__count) {
+    flex-shrink: 0;
+  }
+
+  .display-grid__bar--scoped .display-grid__count {
+    margin-block: -3px;
+  }
+}

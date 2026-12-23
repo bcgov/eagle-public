@@ -152,17 +152,24 @@ export function GridToolbar<Row>({
   }
 
   return (
-    <div className={`display-grid__bar${selectionActive ? ' display-grid__bar--selected' : ''}`}>
+    <div
+      className={`display-grid__bar${scope ? ' display-grid__bar--scoped' : ''}${
+        selectionActive ? ' display-grid__bar--selected' : ''
+      }`}
+    >
       <div className="display-grid__bar-group">
         {/* The one live region: the count is what every control in this bar changes. */}
         <p className="display-grid__count" role="status" tabIndex={-1} ref={countRef}>
-          {selectionActive && (
-            <span className="display-grid__selected-count">
-              {`${selectedCount.toLocaleString('en-CA')} selected`}
-            </span>
+          {selectionActive ? (
+            <>
+              <span className="display-grid__selected-count">
+                {`${selectedCount.toLocaleString('en-CA')} selected`}
+              </span>
+              {countText && <span className="display-grid__range">{` · ${countText}`}</span>}
+            </>
+          ) : (
+            countText
           )}
-          {selectionActive && countText && ' · '}
-          {countText}
           {/* The copy button only changes its own label, which a screen reader never revisits. */}
           {copied && (
             <span className="display-grid__visually-hidden"> Link copied to clipboard</span>
