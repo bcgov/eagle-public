@@ -3,6 +3,7 @@ import { track } from 'app/analytics/analytics';
 import { ApiError, createBulkDownload, type BulkDownloadStatus } from 'app/api/api';
 import { readDocuments, type DocumentQuery } from 'app/api/document';
 import { logger } from 'app/config/logging';
+import type { Document } from 'app/models/document';
 import type { SizeEstimate } from 'app/utils/file-size';
 import { triggerDownload } from 'app/utils/utils';
 import { showToast } from './toast';
@@ -13,15 +14,19 @@ export const SELECT_ALL_MAX = 100;
 /** What every refused selection says, wherever it is refused. */
 export const CAP_MESSAGE = `You can select up to ${SELECT_ALL_MAX} documents at a time.`;
 
-/** The banner only ever renders once the table already found matches; an empty answer is a failed request, not a real zero. */
 export const SELECT_ALL_FAILED_MESSAGE = 'Could not select all matching documents. Try again.';
 
-/** Only what bulk download needs: the id to post, a name to show, and a size for the estimate. */
+/** What the download posts (the id) and what the list of selected documents shows. */
 export interface SelectedDocument {
   id: string;
   displayName: string;
   /** Bytes, when the row carried a parseable `internalSize`; omitted otherwise. */
   size?: number;
+  projectId?: string;
+  projectName?: string;
+  /** The type's name, not its List id. */
+  type?: string;
+  datePosted?: string | Date;
 }
 
 /** Coerces `internalSize` (a byte count as a string) to a usable number, or drops it. */
@@ -49,10 +54,11 @@ export function isTerminal(status?: string): boolean {
   );
 }
 
-export type TableSelection = Map<string, SelectedDocument>;
+/** Keyed by document id, in the order the documents were selected. */
+export type DocumentSelection = Map<string, SelectedDocument>;
 
 /** Sum of the known sizes in a selection, with a count of the documents that carried none. */
-export function selectionSummary(docs: TableSelection): SizeEstimate {
+export function selectionSummary(docs: DocumentSelection): SizeEstimate {
   let bytes = 0;
   let unknownCount = 0;
   docs.forEach((doc) => {
@@ -62,85 +68,66 @@ export function selectionSummary(docs: TableSelection): SizeEstimate {
   return { bytes, unknownCount };
 }
 
-const EMPTY: TableSelection = new Map();
-const selection = createStore<Map<string, TableSelection>>(new Map());
+const selection = createStore<DocumentSelection>(new Map());
 
-function write(tableId: string, docs: TableSelection): void {
-  const next = new Map(selection.get());
-  if (docs.size === 0) {
-    next.delete(tableId);
-  } else {
-    next.set(tableId, docs);
+/** False when the cap refuses the addition; removals always go through. */
+export function toggleSelected(doc: SelectedDocument): boolean {
+  if (selection.get().has(doc.id)) {
+    removeSelected([doc.id]);
+    return true;
   }
+  return setSelected([doc]);
+}
+
+/**
+ * Adds documents to the selection; the ones already in it stay. All or nothing: false when the
+ * whole batch would take the selection past the cap.
+ */
+export function setSelected(docs: SelectedDocument[]): boolean {
+  const next = new Map(selection.get());
+  docs.forEach((doc) => next.set(doc.id, doc));
+  if (next.size > SELECT_ALL_MAX) return false;
+  selection.set(next);
+  return true;
+}
+
+export function removeSelected(ids: string[]): void {
+  const next = new Map(selection.get());
+  ids.forEach((id) => next.delete(id));
   selection.set(next);
 }
 
-function merged(tables: Map<string, TableSelection>): TableSelection {
-  if (tables.size === 1) return tables.values().next().value ?? EMPTY;
-  const all: TableSelection = new Map();
-  tables.forEach((docs) => docs.forEach((doc, id) => all.set(id, doc)));
-  return all;
+export function clearSelection(): void {
+  selection.set(new Map());
 }
 
-/** Every table's selection counts against the cap: they are posted merged, as one job. */
-function selectedElsewhere(tableId: string): number {
-  let total = 0;
-  selection.get().forEach((docs, id) => {
-    if (id !== tableId) total += docs.size;
-  });
-  return total;
+export function useSelection(): DocumentSelection {
+  return useStore(selection);
 }
 
-/** False when the cap refuses the addition; removals always go through. */
-export function toggleSelected(tableId: string, doc: SelectedDocument): boolean {
-  const docs = new Map(selection.get().get(tableId) ?? EMPTY);
-  if (docs.has(doc.id)) {
-    docs.delete(doc.id);
-  } else {
-    if (selectedElsewhere(tableId) + docs.size >= SELECT_ALL_MAX) return false;
-    docs.set(doc.id, doc);
-  }
-  write(tableId, docs);
-  return true;
+const reviewOpen = createStore(false);
+
+export function openSelectionReview(): void {
+  reviewOpen.set(true);
+}
+
+export function closeSelectionReview(): void {
+  reviewOpen.set(false);
+}
+
+/** Whether the list of selected documents is open. */
+export function useSelectionReviewOpen(): boolean {
+  return useStore(reviewOpen);
 }
 
 /**
- * Adds documents to a table's selection; the ones already selected elsewhere in it stay. All or
- * nothing: false when the whole batch would take the selection past the cap.
+ * Selects what the filters match, up to the cap, which is also DEMI's largest anonymous page. False
+ * when the request failed or some were left out. Only offered with matches, so zero rows is a failure.
  */
-export function setSelected(tableId: string, docs: SelectedDocument[]): boolean {
-  const next = new Map(selection.get().get(tableId) ?? EMPTY);
-  docs.forEach((doc) => next.set(doc.id, doc));
-  if (selectedElsewhere(tableId) + next.size > SELECT_ALL_MAX) return false;
-  write(tableId, next);
-  return true;
-}
-
-/** Clears one table's selection, or every table's when called with no id (the toolbar's Clear). */
-export function clearSelection(tableId?: string): void {
-  if (tableId === undefined) {
-    selection.set(new Map());
-    return;
-  }
-  write(tableId, EMPTY);
-}
-
-/** One table's selection, or every table's merged, which is what Download posts. */
-export function useSelection(tableId?: string): TableSelection {
-  const tables = useStore(selection);
-  if (tableId === undefined) return merged(tables);
-  return tables.get(tableId) ?? EMPTY;
-}
-
-/**
- * Selects every document the current filters match, in one request: the anonymous cap is 100, which
- * is also DEMI's largest anonymous page, so there is no paging loop to run.
- *
- * Only called from the select-all banner, which only renders once the table already holds more
- * than a page of matches, so zero rows here means the request failed, not that the count dropped to
- * zero; the existing selection is left as it was rather than replaced with nothing.
- */
-export async function selectAllMatching(tableId: string, query: DocumentQuery): Promise<boolean> {
+export async function selectAllMatching(
+  query: DocumentQuery,
+  toSelected: (row: Document) => SelectedDocument,
+): Promise<boolean> {
   const rows = await readDocuments({ ...query, pageSize: SELECT_ALL_MAX, page: 1 }).then(
     (page) => page.rows,
     (error: unknown) => {
@@ -152,18 +139,14 @@ export async function selectAllMatching(tableId: string, query: DocumentQuery): 
     showToast(SELECT_ALL_FAILED_MESSAGE, { type: 'warning' });
     return false;
   }
-  const existing = [...(selection.get().get(tableId) ?? EMPTY).values()];
-  const fetched = rows.map((row) => ({
-    id: row._id,
-    displayName: row.displayName,
-    size: toSize(row.internalSize),
-  }));
-  // A row selected from outside the fetched page must not knock the whole page out: trim to the
-  // cap here, keeping it, rather than let setSelected refuse the batch wholesale for one extra row.
-  const combined = [...existing, ...fetched].slice(0, SELECT_ALL_MAX);
-  const added = setSelected(tableId, combined);
-  if (!added) showToast(CAP_MESSAGE, { type: 'warning' });
-  return added;
+  const current = selection.get();
+  const missing = rows.map(toSelected).filter((doc) => !current.has(doc.id));
+  // Trimmed here because setSelected would refuse the whole batch for one document too many.
+  const fits = missing.slice(0, SELECT_ALL_MAX - current.size);
+  setSelected(fits);
+  if (fits.length === missing.length) return true;
+  showToast(CAP_MESSAGE, { type: 'warning' });
+  return false;
 }
 
 /** How many jobs demi-api runs at once for one requester; a fourth POST is refused with 429. */
@@ -244,21 +227,22 @@ export function dismissAll(): void {
 }
 
 /**
- * Posts every selected document as one job. The selection is cleared once demi-api has it, so a
- * failed start leaves the reader their selection to try again with.
+ * Posts every selected document as one job. The posted documents leave the selection once demi-api
+ * has them, so a failed start leaves the reader their selection to try again with.
  */
 export async function startDownload(): Promise<void> {
-  const selected = merged(selection.get());
+  const selected = selection.get();
   const ids = [...selected.keys()];
   if (ids.length === 0) return;
-  // Read before the selection is cleared: it is the only size the panel has while zipping runs.
+  // demi-api reports no size, so this is the only one the panel has while zipping runs.
   const estimate = selectionSummary(selected);
   startError.set(null);
   track('Bulk Download Started', { count: ids.length });
 
   try {
     const result = await createBulkDownload(ids);
-    clearSelection();
+    // Not a clear: a document ticked while the request was in flight was never posted.
+    removeSelected(ids);
     // One document never gets a job: demi-api answers with the presigned URL itself.
     if ('single' in result) {
       triggerDownload(result.url);

@@ -107,7 +107,7 @@
   color: var(--typography-color-primary);
 }
 
-.display-grid__bar--selected .display-grid__count {
+.display-grid__selected-count {
   font: var(--typography-bold-small-body);
 }
 
@@ -174,11 +174,6 @@
   color: var(--theme-gray-white);
   font: var(--typography-bold-small-body);
   cursor: pointer;
-}
-
-.display-grid__download:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .display-grid__clear {
@@ -872,5 +867,11 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--layout-padding-small);
+  }
+
+  /* Fills its line, which on a phone is one of its own under the view tools. */
+  .display-grid__download {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }

@@ -30,7 +30,12 @@ function waitForDocuments(page: Page, mustContain: string) {
       { timeout: 60_000 },
     )
     .then(async (r) => ({
-      rows: (await r.json()) as { id: string; displayName: string; mimeType?: string }[],
+      rows: (await r.json()) as {
+        id: string;
+        displayName: string;
+        projectName: string;
+        mimeType?: string;
+      }[],
       total: Number(r.headers()['x-total-count']),
     }));
 }
@@ -129,6 +134,26 @@ test('documents tab renders a paged document table', async ({ page, request }) =
   expect((await gridCount(page)).total).toBe(docs.total);
 
   checkBaseline('project-documents-tab', calls);
+});
+
+test("a document ticked on search is still selected on its project's documents tab", async ({
+  page,
+}) => {
+  const read = waitForDocuments(page, 'pageSize=25');
+  await page.goto('/search?record=documents');
+  const [ticked] = (await read).rows;
+  const row = page.locator(ROWS).first();
+  await row.getByRole('checkbox').check();
+
+  // Following the link keeps the page alive; a reload would drop the selection.
+  await row.locator(NAME).first().getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1, name: ticked.projectName })).toBeVisible();
+
+  await expect(page.locator('.display-grid__count')).toContainText('1 selected');
+  await page.getByRole('button', { name: 'Review and download (1)' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Selected documents' }).getByRole('listitem'),
+  ).toContainText(ticked.displayName.trim());
 });
 
 test('certificates tab lists certificate documents', async ({ page, request }) => {

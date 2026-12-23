@@ -116,18 +116,15 @@ contract: keep the hook, or update the test in the same change.
 
 | Hook | Where | Used for |
 |---|---|---|
-| `#tableTop` | home | recent activity table |
 | `#applist-panel` | map page | the panel beside the map |
 | `#applist-list` | map page | project list inside the panel |
 | `#applist-filters` | map page | the advanced filters, `data-open` and `inert` while collapsed |
 | `#applicantInput` | map page | project-name filter box |
-| `#Milestone` | search advanced filters | facet combobox wrapper |
 
 ### Classes
 
 | Hook | Where | Used for |
 |---|---|---|
-| `.table-header-bar__count` | selectable table pages | the same line, moved into the bulk-download bar |
 | `.sheet-handle`, `.app-list[data-state]` | map page, mobile | bottom sheet and its height |
 | `.maplibregl-canvas` | map | the WebGL canvas MapLibre draws into |
 | `.map-info` | map | the selected project's card, bottom-left of the map (desktop only) |
@@ -173,24 +170,20 @@ the test will fail and should be updated deliberately.
   asserts the other branch if it is ever turned on.
 - **Map project cards carry no project name** - only applicant, purpose, disposition, EAO project
   number and status. Filtering is therefore asserted on the result counts.
-- **A milestone facet value can have no documents.** The facet list is alphabetical, so the first
-  option differs by corpus. The test asserts the milestone query param and that the rendered rows
-  match the response - an empty result shows "No results found" and no page-count line.
 - **A document row can point at an object the environment does not hold.** test is a partial copy
   of prod's storage, so `HEAD` on the download URL answers 404 for some rows. The URL shape is
   asserted; the status is only required to be below 500 and is recorded as an annotation.
 
 ## Data parity
 
-List and search pages assert against the response that produced them, not against hard-coded
+Tests that read live lists assert against the response that produced them, not against hard-coded
 counts:
 
-- `page.waitForResponse` grabs the `/demi-search/search?...` call.
-- Rendered row count equals `min(pageSize, meta[0].searchResultsTotal)`.
-- First row text equals the first `searchResults` entry (`name` for projects, `displayName` for
-  documents).
-- The "Showing X of Y" display equals the same total.
-- `currentPage` in the URL is 1-based; `pageNum` on the wire is 0-based. Tests assert both.
+- `page.waitForResponse` grabs the `/demi/api/<kind>?...` call. Its total is the `x-total-count`
+  header.
+- Rendered row count equals `min(pageSize, total)`.
+- First row text holds the first row's `name` for projects, `displayName` for documents.
+- The total in the toolbar's "1–25 of 340 documents" text equals the same total.
 
 News rows assert row count and first-row text but not per-column equality: they are composite
 cards with no per-field handles. Project notifications are rows of the projects table.
@@ -233,16 +226,6 @@ that component's own markup and carried one extra unit of specificity. As plain 
 can reach a child component's markup, and it can lose a cascade fight it used to win. Both show up
 as one line of computed-style difference rather than a screenshot to squint at.
 
-## Checking a dev server
-
-One tool asserts behaviour on a running dev server rather than comparing environments. It takes
-`BASE_URL` (default `http://localhost:4200`) and `PROJECT_ID`, prints one line per assertion and
-exits non-zero if any of them failed. `--help` prints the full list.
-
-| Tool | Checks |
-|---|---|
-| `node tools/verify-bulk-download.js` | the document table header bar (full table width, no gap to the grid, the same height and grid offset in every selection state at 1920, 1400 and 390, on both the documents tab and search, with Download and Clear working), no per-row download control, no clipped last column, and a transfer panel that neither pads the page nor covers the scroll-to-top button. demi-api's job endpoint is mocked. Writes `/tmp/hdr-<width>-<state>.png` |
-
 ## Tags
 
 `@data` marks tests whose assertions depend on live data volume (result counts falling when a filter
@@ -256,8 +239,8 @@ is applied, a keyword returning hits). Deselect with `yarn playwright test --gre
 | `tests/smoke.spec.ts` | 8 | every top-level route loads, one `h1`, no `img` without `alt` |
 | `tests/static-pages.spec.ts` | 14 | about page and its four old addresses, search help, home updates feed and reader |
 | `tests/projects-map.spec.ts` | 7 | map and clusters, inline filters panel, filter, pin card, list-card card, basemap switch |
-| `tests/search.spec.ts` | 25 | the unified page: record types, keyword, facets, pagination, deep links, row links, inside documents |
-| `tests/project-detail.spec.ts` | 14 | tab strip and all 7 child routes, download link shape |
+| `tests/search.spec.ts` | 29 | the unified page: record types, keyword, facets, pagination, deep links, row links, selected documents |
+| `tests/project-detail.spec.ts` | 15 | tab strip and all 7 child routes, download link shape, a selection carried over from search |
 | `tests/comment-period.spec.ts` | 4 | `/p/../cp/../details`, `/pn/../cp/../details`, no submission entry point |
 | `tests/routing.spec.ts` | 8 | 404 fallback, `/p/../cp/:id`, `/pn/../cp/:id`, `/search/content`, `/projects-list`, an Angular document search, a hash address, header nav; `/p/:id` and the other old list addresses are in `src/app/routes.spec.ts` |
 | `tests/gate.spec.ts` | 3 | the `ACCESS_GATE` curtain: wrong password, right password, focus and label |
@@ -266,7 +249,7 @@ is applied, a keyword returning hits). Deselect with `yarn playwright test --gre
 | `tests/home-types.spec.ts` | 5 | home project-types band: type and sub-type drill-down, address and trail, Back, no overflow at 375px |
 | `tests/home-suggest.spec.ts` | 8 | home keyword suggestions: axe per record kind on phone and desktop, list placement over the search row |
 | `tests/project-timeline.spec.ts` | 28 | Timeline tab: rail link, row keys, `?item=`, lanes and list-box drag, mark hover, mini-map, phase document links, tab scroll and restore, Act-transition note, phone inline details, lanes heading years, axe |
-| `tests/page-layout.spec.ts` | 58 | content and footer under the header at each width, opening band, project band and trail, home columns, header row and title |
+| `tests/page-layout.spec.ts` | 71 | content and footer under the header at each width, opening band, project band and trail, home columns, header row and title |
 | `tests/link-icons.spec.ts` | 2 | icons inside links: update card file icon colour, new-tab icon kept on its text's line at 330px |
 | `tests/normalize-url.spec.ts` | 3 | the baseline URL normaliser on `ids=` lists, paged full reads and page size; no browser |
 | `tests/project-notification.spec.ts` | 1 | `/pn/:id` and its Overview, Engagement and Documents tabs |

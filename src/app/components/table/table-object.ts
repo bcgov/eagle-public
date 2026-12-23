@@ -19,8 +19,7 @@ export interface TableObject {
   tableId: string;
 }
 
-// The selection store is keyed by tableId, so a table without a stable one loses its selection
-// on every render.
+// `useTable` keys its query by tableId, so a table without a stable one refetches on every render.
 export function tableObject(
   params: Partial<TableObject> & Pick<TableObject, 'tableId'>,
 ): TableObject {

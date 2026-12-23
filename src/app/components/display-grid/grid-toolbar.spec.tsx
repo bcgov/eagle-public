@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -236,7 +237,7 @@ describe('GridToolbar', () => {
 
   it('swaps to the selection state without changing the bar height', async () => {
     const user = userEvent.setup();
-    const onDownload = vi.fn();
+    const onReviewSelection = vi.fn();
     const onClearSelection = vi.fn();
     const { rerender, container } = render(
       <GridToolbar noun="documents" page={1} pageSize={25} total={10} />,
@@ -250,7 +251,7 @@ describe('GridToolbar', () => {
         pageSize={25}
         total={10}
         selectedCount={3}
-        onDownload={onDownload}
+        onReviewSelection={onReviewSelection}
         onClearSelection={onClearSelection}
       />,
     );
@@ -258,33 +259,18 @@ describe('GridToolbar', () => {
     // Same bar class in both states, so the height rule that holds the rows still applies.
     expect(container.querySelector('.display-grid__bar')).toBe(idle);
     expect(idle).toHaveClass('display-grid__bar--selected');
-    expect(screen.getByRole('status')).toHaveTextContent('3 selected');
+    expect(screen.getByRole('status')).toHaveTextContent('3 selected · 1–10 of 10 documents');
     expect(
       screen.queryByRole('button', { name: /copy link to this view/i }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Download 3' }));
+    const review = screen.getByRole('button', { name: 'Review and download (3)' });
+    expect(review).toHaveAttribute('aria-haspopup', 'dialog');
+    await user.click(review);
     await user.click(screen.getByRole('button', { name: 'Clear selection' }));
 
-    expect(onDownload).toHaveBeenCalled();
+    expect(onReviewSelection).toHaveBeenCalled();
     expect(onClearSelection).toHaveBeenCalled();
-  });
-
-  /** The size is what a reader decides on before starting a download, so it sits on the button. */
-  it('puts the label the page states on the download button', () => {
-    render(
-      <GridToolbar
-        noun="documents"
-        page={1}
-        pageSize={25}
-        total={10}
-        selectedCount={2}
-        downloadLabel="Download 2 (about 5.0 MB)"
-        onDownload={() => undefined}
-      />,
-    );
-
-    expect(screen.getByRole('button', { name: 'Download 2 (about 5.0 MB)' })).toBeInTheDocument();
   });
 
   it('offers the select-all the page states beside Clear, and asks for it on click', async () => {
@@ -318,5 +304,64 @@ describe('GridToolbar', () => {
     );
 
     expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
+  });
+
+  it('moves focus to the count when Clear removes itself', async () => {
+    const user = userEvent.setup();
+    function Page() {
+      const [selected, setSelected] = useState(3);
+      return (
+        <GridToolbar
+          noun="documents"
+          page={1}
+          pageSize={25}
+          total={10}
+          selectedCount={selected}
+          onClearSelection={() => setSelected(0)}
+        />
+      );
+    }
+    render(<Page />);
+
+    await user.click(screen.getByRole('button', { name: 'Clear selection' }));
+
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveFocus();
+  });
+
+  describe('when Select all takes its own button away, some time after the press', () => {
+    /** Presses the offer, and gives back the rerender that takes it away. */
+    async function pressSelectAll() {
+      const user = userEvent.setup();
+      const selectAll = {
+        text: 'Select all 40',
+        label: 'Select all 40 documents',
+        onSelect: vi.fn(),
+      };
+      const bar = { noun: 'documents', page: 1, pageSize: 25, total: 40 };
+      const { rerender } = render(
+        <GridToolbar {...bar} selectedCount={10} selectAll={selectAll} />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Select all 40 documents' }));
+      return { user, allSelected: () => rerender(<GridToolbar {...bar} selectedCount={40} />) };
+    }
+
+    it('moves focus to the count', async () => {
+      const { allSelected } = await pressSelectAll();
+
+      allSelected();
+
+      expect(screen.getByRole('status')).toHaveFocus();
+    });
+
+    // Not another control: React gives that its focus back, so only the bare page shows a theft.
+    it('leaves focus alone once the reader has pressed elsewhere on the page', async () => {
+      const { user, allSelected } = await pressSelectAll();
+      await user.click(document.body);
+
+      allSelected();
+
+      expect(document.body).toHaveFocus();
+    });
   });
 });

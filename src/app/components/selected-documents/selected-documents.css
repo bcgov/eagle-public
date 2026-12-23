@@ -1,0 +1,355 @@
+/* The list of selected documents, on the shared modal shell (modal.css). Colour, type and spacing
+   come from @bcgov/design-tokens. */
+
+/* The body is `display: contents`, so head, summary, list and foot stack as the dialog's flex items
+   and only the list scrolls. Held at the top, not centred: a shorter list must not move the filter. */
+.eagle-modal.selected-documents[open] {
+  display: flex;
+  flex-direction: column;
+  margin-block: 8vh auto;
+  overflow: hidden;
+}
+
+.selected-documents .eagle-modal__body {
+  display: contents;
+}
+
+.selected-documents .eagle-modal__head {
+  flex: none;
+  align-items: center;
+}
+
+.selected-documents .selected-documents__summary {
+  flex: none;
+  padding: 0.75rem var(--layout-padding-large) var(--layout-padding-medium);
+  border-bottom: var(--layout-border-width-small) solid var(--theme-gray-40);
+}
+
+.selected-documents .selected-documents__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--layout-padding-xsmall) var(--layout-padding-medium);
+  min-height: 36px;
+}
+
+.selected-documents .selected-documents__line--shown {
+  margin-top: var(--layout-margin-small);
+}
+
+.selected-documents .selected-documents__count,
+.selected-documents .selected-documents__shown {
+  flex: 1 1 10rem;
+  margin: 0;
+  font: var(--typography-regular-small-body);
+}
+
+.selected-documents .selected-documents__shown {
+  flex-basis: 7.5rem;
+  font: var(--typography-bold-small-body);
+}
+
+.selected-documents .selected-documents__label {
+  display: block;
+  margin: var(--layout-margin-small) 0 var(--layout-margin-xsmall);
+  font: var(--typography-regular-small-body);
+}
+
+.selected-documents .selected-documents__filter {
+  display: flex;
+  gap: var(--layout-padding-small);
+}
+
+.selected-documents .selected-documents__input {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 40px;
+  padding: 0 0.75rem;
+  border: var(--layout-border-width-small) solid var(--surface-color-border-medium);
+  border-radius: var(--layout-border-radius-small);
+  background: var(--theme-gray-white);
+  box-shadow: none;
+  color: var(--typography-color-primary);
+  font: var(--typography-regular-small-body);
+}
+
+.selected-documents .selected-documents__tool {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0 var(--layout-padding-small);
+  border: var(--layout-border-width-small) solid var(--theme-gray-50);
+  border-radius: var(--layout-border-radius-small);
+  background: var(--theme-gray-white);
+  color: var(--typography-color-primary);
+  font: var(--typography-regular-small-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.selected-documents .selected-documents__tool:hover {
+  background: var(--theme-gray-20);
+}
+
+.selected-documents .selected-documents__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--layout-padding-small) var(--layout-padding-large) var(--layout-padding-large);
+  overflow-y: auto;
+}
+
+.selected-documents .selected-documents__group + .selected-documents__group {
+  margin-top: var(--layout-margin-medium);
+}
+
+.selected-documents .selected-documents__group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--layout-padding-xsmall) var(--layout-padding-small);
+  padding-block: var(--layout-padding-xsmall);
+  border-bottom: var(--layout-border-width-small) solid var(--theme-gray-50);
+}
+
+.selected-documents .selected-documents__project {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.selected-documents .selected-documents__fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--typography-color-primary);
+  font: var(--typography-bold-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.selected-documents .selected-documents__fold:hover span {
+  text-decoration: underline;
+}
+
+.selected-documents .selected-documents__fold .material-icons {
+  flex: none;
+  font-size: 18px;
+}
+
+/* Indented to the project name, past the fold arrow and its gap. */
+.selected-documents .selected-documents__rows {
+  margin: 0;
+  padding: 0 0 0 24px;
+  list-style: none;
+}
+
+.selected-documents .selected-documents__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--layout-padding-medium);
+  padding-block: var(--layout-padding-small);
+  border-bottom: var(--layout-border-width-small) solid var(--theme-gray-30);
+}
+
+.selected-documents .selected-documents__text {
+  min-width: 0;
+}
+
+.selected-documents .selected-documents__name {
+  margin: 0;
+  font: var(--typography-regular-small-body);
+  overflow-wrap: anywhere;
+}
+
+.selected-documents .selected-documents__meta {
+  margin: 0;
+  color: var(--typography-color-secondary);
+  font: var(--typography-regular-label);
+}
+
+.selected-documents .selected-documents__remove {
+  flex: none;
+  min-height: 32px;
+  padding: 0 var(--layout-padding-xsmall);
+  border: none;
+  background: transparent;
+  color: var(--typography-color-primary);
+  font: var(--typography-regular-small-body);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.selected-documents .selected-documents__remove:hover {
+  text-decoration-thickness: 2px;
+}
+
+.selected-documents .selected-documents__empty {
+  padding: var(--layout-padding-xlarge) var(--layout-padding-medium) var(--layout-padding-medium);
+  text-align: center;
+}
+
+.selected-documents .selected-documents__empty-title {
+  margin: 0;
+  font: var(--typography-bold-body);
+  overflow-wrap: anywhere;
+}
+
+.selected-documents .selected-documents__empty-text {
+  margin: var(--layout-margin-xsmall) 0 0;
+  color: var(--typography-color-secondary);
+  font: var(--typography-regular-small-body);
+}
+
+.selected-documents .selected-documents__foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: var(--layout-padding-small);
+  padding: var(--layout-padding-medium) var(--layout-padding-large);
+  border-top: var(--layout-border-width-small) solid var(--theme-gray-40);
+}
+
+.selected-documents .selected-documents__wait {
+  flex: 1 0 100%;
+  margin: 0 0 var(--layout-margin-small);
+  font: var(--typography-regular-small-body);
+}
+
+.selected-documents .selected-documents__status {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.selected-documents .selected-documents__note {
+  margin: 0;
+  font: var(--typography-regular-small-body);
+  overflow-wrap: anywhere;
+}
+
+.selected-documents .selected-documents__secondary,
+.selected-documents .selected-documents__primary {
+  box-sizing: border-box;
+  min-height: 40px;
+  border-radius: var(--layout-border-radius-small);
+  font: var(--typography-bold-small-body);
+  cursor: pointer;
+}
+
+.selected-documents .selected-documents__secondary {
+  padding: 0 var(--layout-padding-large);
+  border: var(--layout-border-width-medium) solid var(--typography-color-link);
+  background: var(--theme-gray-white);
+  color: var(--typography-color-link);
+}
+
+.selected-documents .selected-documents__secondary:hover {
+  background: var(--theme-gray-20);
+}
+
+.selected-documents .selected-documents__primary {
+  padding: 0 var(--layout-padding-medium);
+  border: none;
+  background: var(--surface-color-primary-button-default);
+  color: var(--typography-color-primary-invert);
+}
+
+.selected-documents .selected-documents__primary:hover:not(:disabled) {
+  background: var(--surface-color-primary-button-hover);
+}
+
+.selected-documents .selected-documents__primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@media (width <= 575px) {
+  .eagle-modal.selected-documents[open] {
+    max-width: calc(100% - 2 * var(--layout-padding-small));
+    max-height: calc(100dvh - 2 * var(--layout-padding-small));
+    margin-block: var(--layout-padding-small) auto;
+  }
+
+  .selected-documents .eagle-modal__head {
+    padding: var(--layout-padding-small) var(--layout-padding-medium);
+  }
+
+  .selected-documents .eagle-modal__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .selected-documents .selected-documents__summary {
+    padding: var(--layout-padding-small) var(--layout-padding-medium) 0.75rem;
+  }
+
+  .selected-documents .selected-documents__line,
+  .selected-documents .selected-documents__tool,
+  .selected-documents .selected-documents__fold,
+  .selected-documents .selected-documents__remove,
+  .selected-documents .selected-documents__secondary,
+  .selected-documents .selected-documents__primary {
+    min-height: 44px;
+  }
+
+  /* 16px text, because iOS zooms the page in on a smaller field. */
+  .selected-documents .selected-documents__input {
+    height: 44px;
+    font: var(--typography-regular-body);
+  }
+
+  .selected-documents .selected-documents__list {
+    padding: var(--layout-padding-xsmall) var(--layout-padding-medium) var(--layout-padding-medium);
+  }
+
+  .selected-documents .selected-documents__rows {
+    padding-left: 0;
+  }
+
+  .selected-documents .selected-documents__row {
+    padding-block: 6px;
+  }
+
+  .selected-documents .selected-documents__foot {
+    padding: var(--layout-padding-medium);
+  }
+
+  .selected-documents .selected-documents__status {
+    flex-basis: 100%;
+  }
+
+  .selected-documents .selected-documents__note {
+    margin-bottom: var(--layout-margin-small);
+  }
+
+  .selected-documents .selected-documents__secondary {
+    padding: 0 var(--layout-padding-medium);
+  }
+
+  .selected-documents .selected-documents__primary {
+    flex: 1 1 auto;
+  }
+}
+
+/* Too short for a fixed head, foot and a useful list between them, so the whole dialog scrolls. */
+@media (height < 480px) {
+  .eagle-modal.selected-documents[open] {
+    overflow: auto;
+  }
+
+  .selected-documents .selected-documents__list {
+    flex: none;
+    overflow: visible;
+  }
+}

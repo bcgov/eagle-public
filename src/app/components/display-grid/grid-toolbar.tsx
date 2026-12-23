@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ADVANCED_FILTERS_ID } from './advanced-filters';
 import type { GridColumn } from './types';
 
@@ -34,12 +34,8 @@ interface GridToolbarProps<Row> {
   onTogglePanel?: () => void;
   selectedCount?: number;
   onClearSelection?: () => void;
-  /** Selection is documents-only, and what a download means belongs to the page, not the grid. */
-  onDownload?: () => void;
-  downloadDisabled?: boolean;
-  downloadTitle?: string;
-  /** Replaces "Download N", for a page that also knows how big the selection is. */
-  downloadLabel?: string;
+  /** Opens the list of everything selected, where the download itself starts. */
+  onReviewSelection?: () => void;
   /** Offered beside Clear while a selection is active, for a page that can select past this one. */
   selectAll?: SelectAllOffer;
   /** Shown in place of the view tools, for a list with nothing to filter, pick or share. */
@@ -72,10 +68,7 @@ export function GridToolbar<Row>({
   onTogglePanel,
   selectedCount = 0,
   onClearSelection,
-  onDownload,
-  downloadDisabled = false,
-  downloadTitle,
-  downloadLabel,
+  onReviewSelection,
   selectAll,
   pager,
 }: GridToolbarProps<Row>) {
@@ -83,24 +76,31 @@ export function GridToolbar<Row>({
   const [copied, setCopied] = useState(false);
   const columnsMenuId = useId();
   const columnsRef = useRef<HTMLDivElement>(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const selectionActive = selectedCount > 0;
   const lastShown = Math.min(page * pageSize, total);
   // A page past the end of the result set would otherwise read "51-5 of 5".
   const firstShown = total === 0 ? 0 : Math.min((page - 1) * pageSize + 1, lastShown);
-  // What is selected is known whether or not the rows are, so a selection still counts while loading.
-  const waiting = loading && !selectionActive;
-  const countText = selectionActive
-    ? `${selectedCount.toLocaleString('en-CA')} selected`
-    : waiting
-      ? ''
-      : (countOverride ??
-        (total === 0
-          ? `No ${noun}`
-          : `${firstShown.toLocaleString('en-CA')}–${lastShown.toLocaleString('en-CA')} of ${total.toLocaleString('en-CA')} ${noun}${narrowed ? ' matching' : ''}`));
+  // Empty while loading: the grid body announces the load, so this would say it twice.
+  const countText = loading
+    ? ''
+    : (countOverride ??
+      (total === 0
+        ? `No ${noun}`
+        : `${firstShown.toLocaleString('en-CA')}–${lastShown.toLocaleString('en-CA')} of ${total.toLocaleString('en-CA')} ${noun}${narrowed ? ' matching' : ''}`));
 
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
+
+  // Select all can remove its own button some time after the press. The cleanup runs while the
+  // button still has focus; without a stable callback it would run on every render.
+  const selectAllRef = useCallback(
+    (button: HTMLButtonElement) => () => {
+      if (document.activeElement === button) countRef.current?.focus();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!columnsOpen) return;
@@ -155,8 +155,13 @@ export function GridToolbar<Row>({
     <div className={`display-grid__bar${selectionActive ? ' display-grid__bar--selected' : ''}`}>
       <div className="display-grid__bar-group">
         {/* The one live region: the count is what every control in this bar changes. */}
-        <p className="display-grid__count" role="status">
-          {/* Empty while waiting: the grid body announces the load, so this would say it twice. */}
+        <p className="display-grid__count" role="status" tabIndex={-1} ref={countRef}>
+          {selectionActive && (
+            <span className="display-grid__selected-count">
+              {`${selectedCount.toLocaleString('en-CA')} selected`}
+            </span>
+          )}
+          {selectionActive && countText && ' · '}
           {countText}
           {/* The copy button only changes its own label, which a screen reader never revisits. */}
           {copied && (
@@ -170,7 +175,11 @@ export function GridToolbar<Row>({
               type="button"
               className="display-grid__clear"
               aria-label="Clear selection"
-              onClick={() => onClearSelection?.()}
+              onClick={() => {
+                // Clearing removes this button, which would drop focus to the page body.
+                countRef.current?.focus();
+                onClearSelection?.();
+              }}
             >
               <i className="material-icons" aria-hidden="true">
                 close
@@ -179,6 +188,7 @@ export function GridToolbar<Row>({
             </button>
             {selectAll && (
               <button
+                ref={selectAllRef}
                 type="button"
                 className="display-grid__clear"
                 aria-label={selectAll.label}
@@ -193,23 +203,7 @@ export function GridToolbar<Row>({
       </div>
 
       <div className="display-grid__bar-group display-grid__bar-group--tools">
-        {selectionActive ? (
-          <button
-            type="button"
-            className="display-grid__download"
-            disabled={downloadDisabled}
-            title={downloadTitle}
-            onClick={() => onDownload?.()}
-          >
-            {/* The bundled Material Icons build has no `download`; this is the app's glyph. */}
-            <i className="material-icons" aria-hidden="true">
-              cloud_download
-            </i>
-            {downloadLabel ?? `Download ${selectedCount.toLocaleString('en-CA')}`}
-          </button>
-        ) : pager ? (
-          pager
-        ) : (
+        {pager ?? (
           <>
             {onTogglePanel && (
               <button
@@ -274,18 +268,35 @@ export function GridToolbar<Row>({
               </div>
             )}
 
-            <button
-              type="button"
-              className={`display-grid__tool${copied ? ' display-grid__tool--copied' : ''}`}
-              data-tour="copy"
-              onClick={() => void copyLink()}
-            >
-              <i className="material-icons" aria-hidden="true">
-                {copied ? 'check' : 'link'}
-              </i>
-              {copied ? 'Link copied' : 'Copy link to this view'}
-            </button>
+            {/* A link does not carry the selection, so it is not offered while there is one. */}
+            {!selectionActive && (
+              <button
+                type="button"
+                className={`display-grid__tool${copied ? ' display-grid__tool--copied' : ''}`}
+                data-tour="copy"
+                onClick={() => void copyLink()}
+              >
+                <i className="material-icons" aria-hidden="true">
+                  {copied ? 'check' : 'link'}
+                </i>
+                {copied ? 'Link copied' : 'Copy link to this view'}
+              </button>
+            )}
           </>
+        )}
+        {selectionActive && (
+          <button
+            type="button"
+            className="display-grid__download"
+            aria-haspopup="dialog"
+            onClick={() => onReviewSelection?.()}
+          >
+            {/* The bundled Material Icons build has no `checklist` or `fact_check`. */}
+            <i className="material-icons" aria-hidden="true">
+              playlist_add_check
+            </i>
+            {`Review and download (${selectedCount.toLocaleString('en-CA')})`}
+          </button>
         )}
       </div>
     </div>

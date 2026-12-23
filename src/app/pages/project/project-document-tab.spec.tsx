@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { clearSelection } from 'app/state/bulk-download';
+import { SelectedDocuments } from 'app/components/selected-documents/selected-documents';
+import { clearSelection, closeSelectionReview, setSelected } from 'app/state/bulk-download';
 import { clearToasts } from 'app/state/toast';
 import { renderAt } from '../../../test-utils';
 import { Amendments } from './amendments';
@@ -76,6 +77,7 @@ const DOCUMENTS = [
     milestone: 'ms-cert-2002',
     projectPhase: 'ph-amend-2018',
     isFeatured: true,
+    projectName: 'Cedar Quarry',
     internalSize: String(2 * 1024 * 1024),
   },
 ];
@@ -139,6 +141,7 @@ describe('project document tabs', () => {
     total = 1;
     pageTwo = undefined;
     clearSelection();
+    closeSelectionReview();
     clearToasts();
     // `readDocuments` caches the DEMI project lookup in the app-wide client.
     queryClient.clear();
@@ -385,19 +388,63 @@ describe('project document tabs', () => {
     expect(screen.getByText('1 selected')).toBeInTheDocument();
   });
 
-  /** The size is what a reader decides on before starting a download, so it sits on the button. */
-  it('puts the estimated size of the selection on the Download button', async () => {
+  it('reviews a ticked document under its project, with its type and size', async () => {
+    renderTab(
+      () => (
+        <>
+          <DocumentsTab />
+          <SelectedDocuments />
+        </>
+      ),
+      '/p/proj-1/documents',
+    );
+
+    await screen.findByText('Cedar Quarry Certificate');
+    await userEvent.click(screen.getByLabelText('Select Cedar Quarry Certificate'));
+    await userEvent.click(screen.getByRole('button', { name: 'Review and download (1)' }));
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Selected documents' }));
+    expect(dialog.getByRole('button', { name: /Cedar Quarry \(1\)/ })).toBeInTheDocument();
+    expect(dialog.getByText(/^Certificate Package · .+, 2026 · 2\.0 MB$/)).toBeInTheDocument();
+  });
+
+  it('unticks the rows and takes the review button away on Clear', async () => {
     renderTab(DocumentsTab, '/p/proj-1/documents');
 
     await screen.findByText('Cedar Quarry Certificate');
     await userEvent.click(screen.getByLabelText('Select Cedar Quarry Certificate'));
-
-    expect(screen.getByRole('button', { name: 'Download 1 (about 2.0 MB)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Review and download/ })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
 
     expect(screen.getByLabelText('Select Cedar Quarry Certificate')).not.toBeChecked();
-    expect(screen.queryByRole('button', { name: /^Download/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Review and download/ })).not.toBeInTheDocument();
+  });
+
+  it('shares its selection with the other document tables', async () => {
+    setSelected([
+      { id: 'doc-elsewhere', displayName: 'Ticked in another table' },
+      { id: 'doc-1', displayName: 'Cedar Quarry Certificate' },
+    ]);
+    renderTab(DocumentsTab, '/p/proj-1/documents');
+
+    await screen.findByText('Cedar Quarry Certificate');
+
+    expect(screen.getByLabelText('Select Cedar Quarry Certificate')).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Review and download (2)' })).toBeInTheDocument();
+  });
+
+  it('still offers Select all when other tables hold more documents than match here', async () => {
+    total = 2;
+    setSelected([
+      { id: 'other-1', displayName: 'Other 1' },
+      { id: 'other-2', displayName: 'Other 2' },
+    ]);
+    renderTab(DocumentsTab, '/p/proj-1/documents');
+
+    await screen.findByText('Cedar Quarry Certificate');
+
+    expect(screen.getByRole('button', { name: 'Select all 2 documents' })).toBeInTheDocument();
   });
 
   it('stops the pager at the 2000 rows DEMI pages to, and says how to reach the rest', async () => {
