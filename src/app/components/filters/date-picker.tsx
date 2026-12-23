@@ -48,6 +48,15 @@ function boundDay(date: Date | null | undefined): Date | undefined {
   return date ? toLocalDay(date.toISOString().slice(0, 10)) : undefined;
 }
 
+/** The month to open on. One wholly outside the bounds has no day to focus, so the bound's wins. */
+function monthWithin(month: Date, minDay: Date | undefined, maxDay: Date | undefined): Date {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  if (maxDay && first > maxDay) return maxDay;
+  if (minDay && last < minDay) return minDay;
+  return month;
+}
+
 /**
  * A date field that takes typing and a calendar at once. A click opens the calendar and leaves the
  * caret in the field; the calendar button opens it with focus on the days, for the keyboard.
@@ -74,6 +83,11 @@ export function DatePicker({
   );
 
   const parsed = parseIsoDate(text);
+  const minDay = boundDay(minDate);
+  const maxDay = boundDay(maxDate);
+  // By default the calendar stops at the end of this year, short of a later `minDate`.
+  const yearEnd = new Date(new Date().getFullYear(), 11, 31);
+  const endMonth = minDay && minDay > yearEnd ? minDay : yearEnd;
 
   /* A value changed from outside (a chip dropped, Clear all) wins over the text. The field's own
      change can come back late, so it must not undo newer typing. */
@@ -105,7 +119,7 @@ export function DatePicker({
 
   function openCalendar(focusDays: boolean): void {
     if (!fieldRef.current) return;
-    if (parsed) setMonth(toLocalDay(parsed));
+    setMonth(monthWithin(parsed ? toLocalDay(parsed) : month, minDay, maxDay));
     setCalendar({ anchor: anchorOf(fieldRef.current, CALENDAR_WIDTH), focusDays });
   }
 
@@ -260,9 +274,10 @@ export function DatePicker({
                 selected={parsed ? toLocalDay(parsed) : undefined}
                 month={month}
                 onMonthChange={setMonth}
+                endMonth={endMonth}
                 disabled={[
-                  ...(minDate ? [{ before: boundDay(minDate) as Date }] : []),
-                  ...(maxDate ? [{ after: boundDay(maxDate) as Date }] : []),
+                  ...(minDay ? [{ before: minDay }] : []),
+                  ...(maxDay ? [{ after: maxDay }] : []),
                 ]}
                 onSelect={(day) => {
                   const iso = fromLocalDay(day);

@@ -5,9 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { DateRangePicker } from './date-range-picker';
 
 /** Holds the applied bounds as the page does, so Clear really empties them. */
-function Range({ start: initial }: { start: string }) {
-  const [start, setStart] = useState(initial);
-  const [end, setEnd] = useState('');
+function Range({ start: initialStart = '', end: initialEnd = '' }) {
+  const [start, setStart] = useState(initialStart);
+  const [end, setEnd] = useState(initialEnd);
   return (
     <DateRangePicker
       label="Date posted"
@@ -29,6 +29,18 @@ describe('DateRangePicker', () => {
     await user.click(screen.getByRole('button', { name: 'Clear Date posted' }));
 
     expect(screen.getByRole('textbox', { name: 'To' })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'From' })).toHaveFocus();
+  });
+
+  it('closes only the From calendar on Escape when just a past To date is set', async () => {
+    const user = userEvent.setup();
+    render(<Range end="2024-06-30" />);
+
+    await user.click(screen.getByRole('button', { name: 'Filter by Date posted' }));
+    await user.click(screen.getByRole('button', { name: 'Choose From' }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog', { name: 'Choose From' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'From' })).toHaveFocus();
   });
 });
