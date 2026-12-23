@@ -31,14 +31,8 @@
   // Environment label
   window.__env.ENVIRONMENT = 'dev';
 
-  // Dev proxy target — vite.config.ts reads this to route /demi-search and /demi-projects.
-  // Unset, /demi-search goes to the test APIM gateway. /notify-api always has its own target.
-  //
-  // TEST, not dev: the Azure estate is
-  // staging-and-prod rather than dev-test-prod, so test IS staging and is the only deployed
-  // environment worth developing against. `configEndpoint` is true above for the same reason —
-  // test's config document supplies SEARCH_API_PATH, ADMIN_PATH and the rest, so this file no
-  // longer has to name any of them and cannot drift from what test actually serves.
+  // Host of the admin site: `adminUrl()` in src/app/config/config.ts resolves a relative ADMIN_PATH
+  // against this origin. Unset, the path stays on the public site's own host.
   window.__env.API_LOCATION = 'https://eagle-test.apps.silver.devops.gov.bc.ca';
 
   // demi-search base — search, item reads, the access gate and document downloads all hang off it.
