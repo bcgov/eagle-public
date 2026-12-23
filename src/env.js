@@ -4,25 +4,15 @@
   // The config document (CONFIG_PATH) merges over these values, locally too; keys it lacks stay as
   // set here. Deploy workflows sed each anchored `window.__env.X =` line and grep that it took.
 
-  // KEEP EVERY PATH IN THIS FILE RELATIVE.
-  // rproxy fronts the Azure bundle in test and prod, so `/demi-search`, `/demi-projects` and
-  // `/admin/` are all same-origin locations it already serves. An absolute value baked in here
-  // would follow the bundle into both environments and send those calls cross-origin.
+  // Keep SEARCH_API_PATH and CONFIG_PATH relative: the site's own host serves both, and an absolute
+  // value left here would make a deployed site's calls cross-origin.
 
-  // false = use values below (local dev)
-  // true  = fetch from CONFIG_PATH (the deploy workflows sed this at build time)
-  //
-  // TRUE by default now: local dev points at test, and asking test for its own config is what
-  // keeps SEARCH_API_PATH out of this file — the block below says why baking one in here is
-  // dangerous. Set false and fill in the values to work against something else.
+  // true = merge the CONFIG_PATH document at startup, and show an error page if it cannot be read.
+  // false = these values only. Both deploy workflows sed it to true.
   window.__env.configEndpoint = true;
 
-  // Where the runtime config itself is fetched from, when configEndpoint is true.
-  //
-  // EMPTY MEANS /demi-search/config, the default that lives in src/app/config/config.ts. Set this
-  // only to point a build at a config document somewhere else; changing it needs a redeploy of
-  // env.js. DEMI's copy is kept current by eagle-api, which pushes its Mongo `Config` document to
-  // DEMI whenever it changes, so eagle-api stays the place the values are edited.
+  // Empty = DEFAULT_CONFIG_PATH in src/app/config/config.ts. Read before the merge, so the config
+  // document cannot change it: a new value needs a redeploy.
   window.__env.CONFIG_PATH = '';
 
   // Log level: 0 = All, 1 = Debug, 2 = Info, 3 = Warn, 4 = Error
@@ -35,25 +25,12 @@
   // against this origin. Unset, the path stays on the public site's own host.
   window.__env.API_LOCATION = 'https://eagle-test.apps.silver.devops.gov.bc.ca';
 
-  // demi-search base — search, item reads, the access gate and document downloads all hang off it.
-  //
-  // EMPTY MEANS /demi-search, the default in src/app/config/config.ts. It must stay empty HERE: a
-  // value baked in at build time would follow the bundle into every environment. Deployed
-  // environments override it from their config document.
-  //
-  // IT IS A BASE PATH, NOT A HOST: the home feed appends `search?...`, the gate appends
-  // `gate`, downloads append `documents/<id>/download`. Get this wrong and every read 404s, which
-  // surfaces as the toast "No data was returned from the server".
-  //
-  // BEFORE PROD CUTOVER: prod's config document has to carry SEARCH_API_PATH and
-  // DEMI_PROJECTS_PATH, and the prod rproxy has to serve /demi-search/config, /demi-search/gate
-  // and /demi-search/documents/* . The app asks eagle-api for nothing, so a prod that lacks either
-  // renders the "temporarily unavailable" page rather than degrading.
+  // Base path that `/gate` and `/documents/...` are appended to. Empty = DEFAULT_SEARCH_API_PATH in
+  // src/app/config/config.ts; the deploy workflows fail unless it is empty here.
   window.__env.SEARCH_API_PATH = '';
 
-  // Document Content search tab. FALSE here and unset in prod's config document: the API answers
-  // content search everywhere, but the tab stays hidden until the business signs off. Only a
-  // literal true shows it, and the config document flips it with no redeploy.
+  // Only a literal true shows the switch that searches inside document text. The config document
+  // can set it with no redeploy.
   window.__env.CONTENT_SEARCH = false;
 
   // Shared-password curtain. Only a literal true closes it; the config document flips it with no
@@ -73,15 +50,12 @@
   window.__env.ANALYTICS_ENHANCED_TRACKING = true;
   window.__env.ANALYTICS_TRAFFIC_TRACKING = true;
 
-  // eagle-analytics ingest base; the client appends /events. The deployed config document serves a
-  // relative path that the edge (Front Door) routes onto the gateway: '/api/usage' today; the edge
-  // routes '/analytics' too. Keep it relative and off the word analytics where ad blockers matter.
-  // Empty keeps the client off, which is what local work wants.
+  // eagle-analytics ingest base; the client appends /events. Empty turns the client off, and no
+  // workflow sets it: a deployed value comes from the config document.
   window.__env.EAGLE_ANALYTICS_URL = '';
 
-  // Projects shown as an extended project page rather than the EAO page: eagle project id to
-  // content key, e.g. { '<projectId>': 'pacific-link' }. Read from the runtime config. An empty
-  // object (or unset) turns the variant off and keeps every page as it is.
+  // Eagle project id to a key of EXTENDED_CONTENT, e.g. { '<projectId>': 'pacific-link' }. An
+  // unlisted project or unknown key keeps the EAO page. The config document can set it.
   window.__env.EXTENDED_PROJECT_PAGES = {};
 
   // Build hash — replaced during CI build
