@@ -239,7 +239,7 @@ is applied, a keyword returning hits). Deselect with `yarn playwright test --gre
 | `tests/smoke.spec.ts` | 8 | every top-level route loads, one `h1`, no `img` without `alt` |
 | `tests/static-pages.spec.ts` | 14 | about page and its four old addresses, search help, home updates feed and reader |
 | `tests/projects-map.spec.ts` | 7 | map and clusters, inline filters panel, filter, pin card, list-card card, basemap switch |
-| `tests/search.spec.ts` | 29 | the unified page: record types, keyword, facets, pagination, deep links, row links, selected documents |
+| `tests/search.spec.ts` | 30 | the unified page: record types, keyword, facets, pagination, deep links, row links, selected documents |
 | `tests/project-detail.spec.ts` | 15 | tab strip and all 7 child routes, download link shape, a selection carried over from search |
 | `tests/comment-period.spec.ts` | 4 | `/p/../cp/../details`, `/pn/../cp/../details`, no submission entry point |
 | `tests/routing.spec.ts` | 8 | 404 fallback, `/p/../cp/:id`, `/pn/../cp/:id`, `/search/content`, `/projects-list`, an Angular document search, a hash address, header nav; `/p/:id` and the other old list addresses are in `src/app/routes.spec.ts` |

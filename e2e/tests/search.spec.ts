@@ -21,6 +21,7 @@ const LONG_UPDATE = activities.find((update) => update._id === 'u1')?.content ??
 const NAME = 'td.display-grid__cell:not(.display-grid__cell--select)';
 /** The documents tab's first row: its name links to its project's documents tab, in place. */
 const FIRST_DOCUMENT = 'Amendment #3 Application — Volume 1';
+const SECOND_DOCUMENT = 'Application Information Requirements — Draft';
 
 /** Fixture-backed page: deterministic rows, and nothing leaves the box. */
 async function openSearch(page: Page, url = '/search'): Promise<void> {
@@ -551,13 +552,34 @@ test('a selected document is listed under its project, and removing it empties t
 
   await dialog.getByRole('button', { name: `Remove ${FIRST_DOCUMENT}` }).click();
 
-  await expect(dialog.getByText('No documents selected.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('No documents in this list.', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('listitem')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(checkbox).not.toBeChecked();
   await expect(page.getByRole('button', { name: /^Review and download/ })).toHaveCount(0);
   expect(await gridCount(page)).toEqual({ first: 1, last: 18, total: 18 });
+});
+
+test('Remove selected unticks only the picked documents in the results', async ({ page }) => {
+  await openSearch(page, '/search?record=documents');
+  const first = page.locator(ROWS).nth(0).getByRole('checkbox');
+  const second = page.locator(ROWS).nth(1).getByRole('checkbox');
+  await first.check();
+  await second.check();
+  await page.getByRole('button', { name: 'Review and download (2)' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Selected documents' });
+  await dialog.getByRole('checkbox', { name: `Select ${FIRST_DOCUMENT}` }).check();
+  await dialog.getByRole('button', { name: 'Remove selected (1)' }).click();
+
+  await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await expect(dialog.getByRole('listitem')).toContainText(SECOND_DOCUMENT);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(first).not.toBeChecked();
+  await expect(second).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Review and download (1)' })).toBeVisible();
 });
 
 test('on a short screen every day of the calendar scrolls into view', async ({ page }) => {
