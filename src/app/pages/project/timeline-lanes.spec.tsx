@@ -369,16 +369,28 @@ describe('TimelineLanes marks', () => {
     expect(within(key()).getByText('Transition happened in here')).toBeInTheDocument();
   });
 
-  it('counts a single amendment document in the singular', () => {
+  it.each([
+    [1, '1 document'],
+    [2, '2 documents'],
+  ])('counts %i amendment documents as "%s"', (count, note) => {
     const model = buildTimelineModel({
       project: CERTIFIED_2002,
-      documents: AMENDMENT_DOCUMENTS.slice(0, 1),
+      documents: AMENDMENT_DOCUMENTS.slice(0, count),
       lists: [],
       today: TODAY,
     });
     render(<TimelineLanes model={model} selectedId={null} onSelect={vi.fn()} />);
 
-    expect(screen.getByText('1 document before Track')).toBeInTheDocument();
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it.each([
+    [1, '1 work'],
+    [2, '2 works'],
+  ])('counts %i works on the Amendments lane as "%s"', (count, note) => {
+    renderLanes({ ...CEDAR, works: (CEDAR['works'] as object[]).slice(0, count) });
+
+    expect(screen.getByText(note)).toBeInTheDocument();
   });
 
   it('names the First and Second assessment lane rows', () => {

@@ -184,8 +184,6 @@ function describe(item: TimelineItem, model: TimelineModel) {
       if (item.kind === 'phase' && item.documentCount) {
         const count = item.documentCount;
         field('Source', `Dated from ${count} ${count === 1 ? 'document' : 'documents'}`);
-      } else {
-        field('Source', 'Track');
       }
       if (item.kind === 'phase' && item.row) field('Steps', item.row.steps.join('; '));
       whoseTime = true;
@@ -215,8 +213,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
       field('Document', item.displayName);
       field('Document type', item.title);
       field('Posted', dayDate(item.start));
-      note =
-        'Before Track, Eagle holds amendment documents only. This row is dated by when the document was posted.';
+      note = 'This row is dated by when the document was posted.';
       link = 'Open document';
       break;
     case 'transition': {
@@ -252,7 +249,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
     case 'certificate': {
       field('Act', actFull(item.actYear));
       field(item.outcome === 'issued' ? 'Issued' : 'Decided', dayDate(item.start));
-      field('Source', item.source === 'track' ? 'Track' : 'Eagle');
+      if (item.source !== 'track') field('Source', 'Eagle');
       if (item.certificateNumber) field('Certificate number', item.certificateNumber);
       const active = [...model.items]
         .reverse()
@@ -290,8 +287,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
       break;
     case 'work':
       field('Type', item.workType);
-      field('Act', `${actFull(item.actYear)} (Track)`);
-      field('Track work', `#${item.trackWorkId}`);
+      field('Act', actFull(item.actYear));
       field('Received', dayDate(item.start));
       field('Status', WORK_STATUS_LABELS[item.status]);
       field('Decision', workDecision(item), !item.decision && !item.endedWithoutDecision);

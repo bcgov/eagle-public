@@ -97,17 +97,20 @@ describe('TimelineDetails', () => {
     expect(screen.getAllByText('In progress')).toHaveLength(2);
     expect(fields()).toMatchObject({
       Type: 'Amendment',
+      Act: 'Environmental Assessment Act (2018)',
       Received: '6 Oct 2025',
       Status: 'In progress',
       'Planned decision': '15 Mar 2027 (Planned)',
     });
+    expect(fields()).not.toHaveProperty('Track work');
     expect(screen.getByRole('heading', { name: 'Milestones · 4' })).toBeInTheDocument();
   });
 
-  it('gives an issued certificate its date, source and whose time', () => {
+  it('gives an issued certificate its date and whose time, with no internal source', () => {
     renderDetails(CEDAR, 'certificate');
 
-    expect(fields()).toMatchObject({ Issued: '14 Mar 2023', Source: 'Track' });
+    expect(fields()).toMatchObject({ Issued: '14 Mar 2023' });
+    expect(fields()).not.toHaveProperty('Source');
     expect(
       screen.getByRole('heading', { name: /^Whose time · 4 Aug 2020 – / }),
     ).toBeInTheDocument();
@@ -118,6 +121,12 @@ describe('TimelineDetails', () => {
     renderDetails({ ...CEDAR, works: [...(CEDAR.works ?? []), substantialStart] }, 'certificate');
 
     expect(fields()['Substantial start']).toBe('Deadline 14 Mar 2028 · not yet decided');
+  });
+
+  it('names Eagle as the source of a certificate Eagle records', () => {
+    renderDetails(CERTIFIED_2002, 'certificate');
+
+    expect(fields()).toMatchObject({ Issued: '24 Sep 2008', Source: 'Eagle' });
   });
 
   it('explains a certificate whose phases were never dated, in place of whose time', () => {
@@ -174,6 +183,14 @@ describe('TimelineDetails', () => {
     expect(screen.queryByText('Decision')).not.toBeInTheDocument();
   });
 
+  it('says a document row is dated by when it was posted', () => {
+    renderDetails(CERTIFIED_2002, 'document-doc-0');
+
+    expect(
+      screen.getByText('This row is dated by when the document was posted.'),
+    ).toBeInTheDocument();
+  });
+
   it('opens a pre-Track PDF inline in a new tab', () => {
     renderModel(
       buildTimelineModel({
@@ -205,6 +222,22 @@ describe('TimelineDetails', () => {
 
     expect(fields()).toMatchObject({ Dates: '2 Apr 2027 – 30 Aug 2027 (Planned)' });
     expect(fields()).not.toHaveProperty('Took');
+  });
+
+  it.each([
+    ['phase', 'phase-4', 'Planned'],
+    ['proponent time', 'phase-proponent-3', 'In progress'],
+  ])('gives %s not dated from documents no source', (_kind, id, status) => {
+    renderDetails(CROWN_MOUNTAIN, id);
+
+    expect(fields()).toMatchObject({ Status: status });
+    expect(fields()).not.toHaveProperty('Source');
+  });
+
+  it('says how many documents a phase is dated from', () => {
+    renderModel(ajax(), 'phase-2002-pre-ea');
+
+    expect(fields()['Source']).toBe('Dated from 45 documents');
   });
 
   it('leaves phases that have not started out of whose time', () => {
