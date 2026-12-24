@@ -56,9 +56,9 @@ function actFull(year: number | null): string {
 /** The current Act is the last Eagle lists, so an Act after it came only from Track or documents. */
 function actOnProject(year: number, model: TimelineModel): string {
   const current = model.acts.find((act) => act.current)?.year;
-  if (current == null) return 'Not listed in Eagle';
+  if (current == null) return 'Not listed';
   if (year === current) return 'Current Act';
-  return year < current ? 'Earlier Act' : 'Later Act, not listed in Eagle';
+  return year < current ? 'Earlier Act' : 'Later Act, not listed';
 }
 
 function kindOf(item: TimelineItem): string {
@@ -157,7 +157,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
       if (item.branch) field('Assessment', 'Second assessment');
       if (item.kind === 'phase' && item.status === 'undated') {
         field('Dates', 'Not dated', true);
-        field('Source', 'Eagle phase history, which holds no dates');
+        field('Source', 'Project phase history, which holds no dates');
         if (item.row) field('Steps', item.row.steps.join('; '));
         const range = item.knownRange;
         if (range?.from && range.to) {
@@ -232,7 +232,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
         );
       }
       note =
-        'Eagle doesn’t store when a project transitions. The dashed box on the lanes covers the period it must have happened in.';
+        'The date a project transitions is not recorded. The dashed box on the lanes covers the period it must have happened in.';
       break;
     }
     case 'branchStart': {
@@ -249,7 +249,6 @@ function describe(item: TimelineItem, model: TimelineModel) {
     case 'certificate': {
       field('Act', actFull(item.actYear));
       field(item.outcome === 'issued' ? 'Issued' : 'Decided', dayDate(item.start));
-      if (item.source !== 'track') field('Source', 'Eagle');
       if (item.certificateNumber) field('Certificate number', item.certificateNumber);
       const active = [...model.items]
         .reverse()
@@ -279,7 +278,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
       field('Received', dayDate(item.start));
       field('Works', String(item.childIds.length));
       note =
-        'These works were received on the same day. Eagle doesn’t record whether they were filed together.';
+        'These works were received on the same day. Whether they were filed together is not recorded.';
       related = {
         label: 'Received this day',
         items: item.childIds.map(byId).filter((one): one is TimelineItem => !!one),

@@ -139,7 +139,6 @@ export interface DocumentItem extends ItemBase, DocumentFileFields {
 export interface CertificateItem extends ItemBase {
   kind: 'certificate';
   outcome: CertificateOutcome;
-  source: 'track' | 'eagle';
   certificateNumber: string | null;
   whoseTime: WhoseTime | null;
 }
@@ -577,7 +576,7 @@ function lastCertificate(
   assessment: Assessment | undefined,
   currentYear: number,
   lists: ListRef[],
-): Pick<CertificateItem, 'outcome' | 'source' | 'start' | 'actYear' | 'certificateNumber'> | null {
+): Pick<CertificateItem, 'outcome' | 'start' | 'actYear' | 'certificateNumber'> | null {
   const number = project.eaCertificate?.trim() ?? '';
   const decisionPhase = assessment?.phases.find(
     (phase) => stageRowFor(2018, phase.name)?.name === 'Referral and Decision',
@@ -586,7 +585,6 @@ function lastCertificate(
     const date = at(project.eacSigned) != null ? project.eacSigned! : decisionPhase.endDate;
     return {
       outcome: 'issued',
-      source: 'track',
       start: date,
       actYear: 2018,
       certificateNumber: number,
@@ -596,7 +594,6 @@ function lastCertificate(
   if (work?.decisionDate && decisionOf(work.outcome) === 'refused') {
     return {
       outcome: 'refused',
-      source: 'track',
       start: work.decisionDate,
       actYear: 2018,
       certificateNumber: null,
@@ -606,7 +603,6 @@ function lastCertificate(
   if (eagle && at(project.decisionDate) != null) {
     return {
       outcome: eagle,
-      source: 'eagle',
       start: project.decisionDate!,
       actYear: currentYear,
       certificateNumber: CERTIFICATE_NUMBER.test(number) ? number : null,
@@ -1066,7 +1062,6 @@ export function buildTimelineModel({
       end: null,
       branch: i > 0,
       outcome: 'terminated',
-      source: 'track',
       certificateNumber: null,
       whoseTime: whoseTimeOf(assessment.phases, now),
     });
