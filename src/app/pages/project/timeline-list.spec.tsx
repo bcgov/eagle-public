@@ -58,6 +58,31 @@ function listItemOf(name: RegExp) {
   return item;
 }
 
+/** Cedar with one phase recorded as ending before it starts, then a planned one. */
+const reversed = (name: string, isCompleted: boolean): DemiProject => ({
+  ...CEDAR,
+  phases: [
+    { name, startDate: '2025-06-30', endDate: '2025-06-16', isCompleted },
+    {
+      name: 'Process Planning',
+      startDate: '2027-01-11',
+      endDate: '2027-04-30',
+      isCompleted: false,
+    },
+  ].map((phase) => ({ ...phase, eaActName: 'EA Act (2018)' })),
+});
+
+const FIRST_DATE = { decisionDate: '2015-06-01T07:00:00.000Z' };
+const TWO_DATES = { ...FIRST_DATE, review180Start: '2014-10-06T07:00:00.000Z' };
+
+const SAME_DAY: DemiProject = {
+  ...CEDAR,
+  works: [
+    work({ startDate: '2025-04-07' }),
+    work({ workTypeId: 9, workType: 'EAC Extension', startDate: '2025-04-07' }),
+  ],
+};
+
 // jsdom has no layout, so it has no scrollIntoView either.
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -201,6 +226,48 @@ describe('TimelineList rows', () => {
     );
   });
 
+  it.each([
+    [true, '30 Jun 2025'],
+    [false, 'Since 30 Jun 2025 · 16 months so far'],
+  ])('gives a phase that ends before its start no end (finished: %s)', (isCompleted, meta) => {
+    render(<Harness model={modelOf(reversed('Readiness Decision', isCompleted))} />);
+
+    expect(within(row(/^Readiness Decision/)).getByText(meta)).toBeInTheDocument();
+  });
+
+  it.each([
+    [true, 'Proponent time · before Process Planning · EAO’s clock paused'],
+    [false, 'Proponent time · 16 months so far before Process Planning · EAO’s clock paused'],
+  ])('counts reversed proponent time only while it runs (finished: %s)', (isCompleted, meta) => {
+    const project = reversed('DPD Development (Proponent Time)', isCompleted);
+    render(<Harness model={modelOf(project)} />);
+
+    expect(within(row(/^With the proponent/)).getByText(meta)).toBeInTheDocument();
+  });
+
+  it('counts work that starts later today as 0 days so far', () => {
+    const late = work({
+      title: 'Late start',
+      startDate: '2026-10-26T23:00:00.000Z',
+      isActive: true,
+      workState: 'IN_PROGRESS',
+    });
+    render(<Harness model={modelOf({ ...CEDAR, works: [late] })} />);
+
+    expect(row(/^Late start/)).toHaveTextContent('0 days so far');
+  });
+
+  it.each([
+    ['1 phase, not dated', CROWN_MOUNTAIN, {}],
+    ['1 phase, not dated · 1 dated milestone', CROWN_MOUNTAIN, FIRST_DATE],
+    ['2 phases, not dated · 2 dated milestones', TRANSITIONED, TWO_DATES],
+  ])('counts an earlier Act’s phases and dated milestones as "%s"', (meta, project, dates) => {
+    const act = { ...(project['legislation_2002'] as object), ...dates };
+    render(<Harness model={modelOf({ ...project, legislation_2002: act })} />);
+
+    expect(within(row(/^2002 Act phases/)).getByText(meta)).toBeInTheDocument();
+  });
+
   it('says when a transition date is not recorded, and between which dates', () => {
     render(<Harness model={modelOf(TRANSITIONED)} />);
 
@@ -315,6 +382,21 @@ describe('TimelineList on a narrow screen', () => {
       'aria-expanded',
       'false',
     );
+  });
+
+  it.each([
+    ['history', TRANSITIONED, /^2002 Act phases/],
+    ['same-day group', SAME_DAY, /^2 works received the same day/],
+  ])('opens and closes the details of a %s row by tapping it', async (_kind, project, name) => {
+    narrowViewport();
+    const user = userEvent.setup();
+    render(<Harness model={modelOf(project)} />);
+
+    await user.click(row(name));
+    expect(within(listItemOf(name)).getByRole('complementary')).toBeInTheDocument();
+
+    await user.click(row(name));
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
   it('tells the selected row it is open, not pressed', () => {

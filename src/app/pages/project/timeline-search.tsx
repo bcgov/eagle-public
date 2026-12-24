@@ -52,11 +52,8 @@ export function TimelineSearch({ model, query, onQueryChange, onSelect }: Timeli
       clear();
     }
   };
-  const count = !hits.length
-    ? 'No matches'
-    : hitIndex < 0
-      ? `${hits.length} ${hits.length === 1 ? 'match' : 'matches'}`
-      : `${hitIndex + 1} of ${hits.length} matches`;
+  const total = `${hits.length} ${hits.length === 1 ? 'match' : 'matches'}`;
+  const count = !hits.length ? 'No matches' : hitIndex < 0 ? total : `${hitIndex + 1} of ${total}`;
   const active = query.trim().length >= 2;
   const narrow = useMediaQuery(NARROW);
 

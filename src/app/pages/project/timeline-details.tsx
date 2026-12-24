@@ -6,8 +6,17 @@ import { documentTabByKey } from 'app/utils/document-tabs';
 import { isSafeUrl } from 'app/utils/safe-url';
 import { POST_DECISION_ROW } from './assessment-stages';
 import { Milestones } from './milestones';
-import { WORK_STATUS_LABELS, todayOf } from './timeline-axis';
-import { TimelineChip, chipOf, dayDate, phaseRange, span, titleOf, whenOf } from './timeline-list';
+import { WORK_STATUS_LABELS, time, todayOf } from './timeline-axis';
+import {
+  TimelineChip,
+  chipOf,
+  dayDate,
+  phaseEnd,
+  phaseRange,
+  span,
+  titleOf,
+  whenOf,
+} from './timeline-list';
 import { TimelineStages } from './timeline-stages';
 import type {
   CertificateItem,
@@ -152,7 +161,8 @@ function describe(item: TimelineItem, model: TimelineModel) {
       break;
     }
     case 'phase':
-    case 'proponent':
+    case 'proponent': {
+      const end = phaseEnd(item);
       field('Act', actFull(item.actYear));
       if (item.branch) field('Assessment', 'Second assessment');
       if (item.kind === 'phase' && item.status === 'undated') {
@@ -169,16 +179,16 @@ function describe(item: TimelineItem, model: TimelineModel) {
       if (item.status === 'current') {
         field('Dates', phaseRange(item));
         field('So far', span(item.start, today));
-        if (item.end) field('Planned end', dayDate(item.end));
+        if (end) field('Planned end', dayDate(end));
       } else if (item.status === 'planned') {
         field('Dates', `${phaseRange(item)} (Planned)`);
       } else {
         field('Dates', phaseRange(item));
-        const took = span(item.start, item.end);
+        const took = span(item.start, end);
         if (took) field('Took', took);
       }
       if (item.kind === 'proponent') {
-        if (item.start && item.end) field('Days with the proponent', String(item.days));
+        if (item.start && end) field('Days with the proponent', String(item.days));
         if (item.beforePhase) field('Leads into', item.beforePhase);
       }
       if (item.kind === 'phase' && item.documentCount) {
@@ -189,6 +199,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
       whoseTime = true;
       if (item.kind === 'phase') link = 'Documents for this phase';
       break;
+    }
     case 'milestone':
       field('Act', actFull(item.actYear));
       if (item.commentPeriod?.label) field('Name', item.commentPeriod.label);
@@ -199,10 +210,6 @@ function describe(item: TimelineItem, model: TimelineModel) {
       } else {
         field('Date', dayDate(item.start));
       }
-      field(
-        'Source',
-        item.commentPeriod ? 'Comment period record' : `${item.actYear} Act data block`,
-      );
       if (item.commentPeriod?.href) {
         link = 'Comment period details';
         ownHref = item.commentPeriod.href;
@@ -231,8 +238,12 @@ function describe(item: TimelineItem, model: TimelineModel) {
           `${dayDate(between.from)} (last ${fromYear} Act date) and ${dayDate(between.to)} (first ${toYear} Act date)`,
         );
       }
-      note =
-        'The date a project transitions is not recorded. The dashed box on the lanes covers the period it must have happened in.';
+      note = 'The date a project transitions is not recorded.';
+      const from = time(between?.from);
+      const to = time(between?.to);
+      if (from != null && to != null && to > from) {
+        note += ' The dashed box above covers the period it must have happened in.';
+      }
       break;
     }
     case 'branchStart': {
@@ -476,7 +487,8 @@ function whoseTimeSpan(
     : model.acts.length > 1
       ? `${first.actYear} Act part · `
       : '';
-  const end = last.status === 'current' || !last.end ? 'now' : dayDate(last.end);
+  const end =
+    last.status === 'current' || !last.end ? 'now' : dayDate(phaseEnd(last) ?? last.start);
   return `${prefix}${dayDate(first.start)} – ${end}`;
 }
 
