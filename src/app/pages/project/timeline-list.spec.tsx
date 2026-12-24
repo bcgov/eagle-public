@@ -4,7 +4,9 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { DemiProject } from 'app/api/api';
 import {
+  AMENDMENT_DOCUMENTS,
   CEDAR,
+  CERTIFIED_2002,
   CROWN_MOUNTAIN,
   TODAY,
   TRANSITIONED,
@@ -206,6 +208,18 @@ describe('TimelineList rows', () => {
       /Date: Not recorded · between \d+ \w{3} \d{4} and \d+ \w{3} \d{4}/,
     );
   });
+
+  it('says a document row is dated by its posting, and nothing more', () => {
+    const model = buildTimelineModel({
+      project: CERTIFIED_2002,
+      documents: AMENDMENT_DOCUMENTS,
+      lists: [],
+      today: TODAY,
+    });
+    render(<Harness model={model} />);
+
+    expect(within(row(/^Amendment Information/)).getByText('Document posted')).toBeInTheDocument();
+  });
 });
 
 const STATUSES = [
@@ -270,7 +284,7 @@ describe('TimelineList on a narrow screen', () => {
 
     const item = listItemOf(/^Environmental Assessment Certificate issued/);
     const details = within(item).getByRole('complementary');
-    expect(within(details).getByText('Source')).toBeInTheDocument();
+    expect(within(details).getByText('Certificate number')).toBeInTheDocument();
     expect(
       within(item)
         .getByRole('button', { name: /^Environmental Assessment Certificate issued/ })

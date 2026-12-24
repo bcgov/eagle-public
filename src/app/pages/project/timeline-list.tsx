@@ -174,7 +174,7 @@ export function metaOf(item: TimelineItem, model: TimelineModel): string {
         : 'Date: Not recorded';
     }
     case 'document':
-      return 'Document posted · before Track';
+      return 'Document posted';
     case 'certificate': {
       const act = `under the ${item.actYear} Act`;
       const inForce = span(item.start, today);

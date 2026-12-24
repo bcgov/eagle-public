@@ -150,7 +150,6 @@ export interface BranchStartItem extends ItemBase {
 
 export interface WorkItem extends ItemBase {
   kind: 'work';
-  trackWorkId: number;
   workTypeId: number;
   /** Track's type name, or the designed name for the five templated types. */
   workType: string;
@@ -515,7 +514,6 @@ function workItem(work: Work): WorkItem {
     start: work.startDate,
     end,
     branch: false,
-    trackWorkId: work.trackWorkId,
     workTypeId: work.workTypeId,
     workType: DESIGNED_WORK_NAMES[work.workTypeId] ?? work.workType,
     status,
@@ -1239,7 +1237,7 @@ export function buildTimelineModel({
       ? `certificate under the ${actName(activeCertificate.actYear ?? currentYear)}${activeCertificate.branch ? ' (second assessment)' : ''}`
       : (lastCert?.title.toLowerCase() ?? ''),
     assessments.length > 1 ? 'two assessments' : '',
-    works.length ? `${works.length} ${works.length === 1 ? 'work' : 'works'} in Track` : '',
+    works.length ? `${works.length} ${works.length === 1 ? 'work' : 'works'}` : '',
   ]
     .filter(Boolean)
     .join(' · ');

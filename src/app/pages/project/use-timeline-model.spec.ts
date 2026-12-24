@@ -124,9 +124,7 @@ describe('a 2018-only project', () => {
   });
 
   it('reads the summary line without an Act transition', () => {
-    expect(cedar.summary).toBe(
-      'Cedar LNG · 2018 Act · certificate under the 2018 Act · 3 works in Track',
-    );
+    expect(cedar.summary).toBe('Cedar LNG · 2018 Act · certificate under the 2018 Act · 3 works');
   });
 
   it('puts the amendments on their own lane and leaves Other work out', () => {
@@ -249,7 +247,9 @@ describe('a 2002-certified project before Track', () => {
 
   it('has no Track work rows', () => {
     expect(ofKind(certified, 'work')).toEqual([]);
-    expect(certified.summary).not.toContain('works in Track');
+    expect(certified.summary).toBe(
+      '2002 certified sample · 2002 Act · certificate under the 2002 Act',
+    );
   });
 
   it('hides a document posted the same day as the first Track amendment, even hours earlier', () => {
@@ -262,7 +262,7 @@ describe('a 2002-certified project before Track', () => {
       '2011-03-07T07:00:00.000Z',
       '2011-05-16T07:00:00.000Z',
     ]);
-    expect(tracked.summary).toMatch(/· 1 work in Track$/);
+    expect(tracked.summary).toMatch(/· 1 work$/);
   });
 
   it('takes the stage from the Eagle phase over Track project state', () => {
@@ -744,7 +744,7 @@ describe('a second assessment', () => {
     ]);
     expect(twice.summary).toBe(
       'Re-applied sample · 2018 Act · certificate under the 2018 Act (second assessment) · ' +
-        'two assessments · 2 works in Track',
+        'two assessments · 2 works',
     );
   });
 });

@@ -542,9 +542,9 @@ export function TimelineLanes({
     const note =
       [
         documents.length
-          ? `${documents.length} ${documents.length === 1 ? 'document' : 'documents'} before Track`
+          ? `${documents.length} ${documents.length === 1 ? 'document' : 'documents'}`
           : '',
-        works.length ? `${works.length} in Track` : '',
+        works.length ? `${works.length} ${works.length === 1 ? 'work' : 'works'}` : '',
         substantial.length ? 'substantial start' : '',
       ]
         .filter(Boolean)
