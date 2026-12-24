@@ -70,6 +70,21 @@ function fields(): Record<string, string> {
   return Object.fromEntries(terms.map((term, i) => [term, values[i]]));
 }
 
+/** Cedar with two phases, the last recorded as ending before it starts. */
+const reversedLast = (name: string, isCompleted: boolean): DemiProject => ({
+  ...CEDAR,
+  phases: [
+    ['Early Engagement', '2025-01-13', '2025-06-27', true] as const,
+    [name, '2025-06-30', '2025-06-16', isCompleted] as const,
+  ].map(([phase, startDate, endDate, done]) => ({
+    name: phase,
+    eaActName: 'EA Act (2018)',
+    startDate,
+    endDate,
+    isCompleted: done,
+  })),
+});
+
 describe('TimelineDetails', () => {
   it('is not a live region, so a new selection is not read out field by field', () => {
     renderDetails(CEDAR, 'certificate');
@@ -155,9 +170,30 @@ describe('TimelineDetails', () => {
     );
     expect(
       screen.getByText(
-        'The date a project transitions is not recorded. The dashed box on the lanes covers the period it must have happened in.',
+        'The date a project transitions is not recorded. The dashed box above covers the period it must have happened in.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['nothing is dated under the new Act', { phases: [] }],
+    [
+      'the range starts and ends on one day',
+      { legislation_2002: { decisionDate: '2022-04-19T07:00:00.000Z' } },
+    ],
+  ])('mentions no box on a transition when %s', (_when, more) => {
+    renderDetails({ ...CROWN_MOUNTAIN, ...more }, 'transition-2002-2018');
+
+    expect(screen.getByText('The date a project transitions is not recorded.')).toBeInTheDocument();
+  });
+
+  it('gives a milestone its Act and date, with no internal source', () => {
+    renderDetails(CERTIFIED_2002, 'milestone-2002-0');
+
+    expect(fields()).toEqual({
+      Act: 'Environmental Assessment Act (2002)',
+      Date: '11 Feb 2008',
+    });
   });
 
   it('says an undated phase comes from the project phase history', () => {
@@ -248,6 +284,32 @@ describe('TimelineDetails', () => {
       'Planned end': '26 Jan 2027',
     });
     expect(fields()).not.toHaveProperty('Took');
+  });
+
+  it('gives a finished phase that ends before its start only its start date', () => {
+    renderDetails(reversedLast('Readiness Decision', true), 'phase-1');
+
+    expect(fields()).toMatchObject({ Dates: '30 Jun 2025' });
+    expect(fields()).not.toHaveProperty('Took');
+  });
+
+  it('gives running proponent time planned to end before its start no end or day count', () => {
+    renderDetails(reversedLast('DPD Development (Proponent Time)', false), 'phase-proponent-1');
+
+    expect(fields()).toMatchObject({ Dates: 'Since 30 Jun 2025', 'So far': '16 months' });
+    expect(fields()).not.toHaveProperty('Planned end');
+    expect(fields()).not.toHaveProperty('Days with the proponent');
+  });
+
+  it.each([
+    ['on the start of a finished last phase', true, '30 Jun 2025'],
+    ['now while the last phase runs', false, 'now'],
+  ])('ends whose time %s when that phase ends before its start', (_where, isCompleted, end) => {
+    renderDetails(reversedLast('Readiness Decision', isCompleted), 'phase-1');
+
+    expect(
+      screen.getByRole('heading', { name: `Whose time · 13 Jan 2025 – ${end}` }),
+    ).toBeInTheDocument();
   });
 
   it('marks a phase that has not started as planned, with no length yet', () => {
@@ -511,7 +573,7 @@ describe('TimelineDetails documents', () => {
 });
 
 describe('TimelineDetails comment periods', () => {
-  it('gives a comment period its name, dates, source and page', () => {
+  it('gives a comment period its name, dates and page, with no internal source', () => {
     renderModel(
       ajax({ commentPeriods: AJAX_COMMENT_PERIODS }),
       'comment-period-cp-1',
@@ -522,8 +584,8 @@ describe('TimelineDetails comment periods', () => {
     expect(fields()).toMatchObject({
       Name: 'Application Review',
       Dates: '26 Jan 2016 – 11 Apr 2016',
-      Source: 'Comment period record',
     });
+    expect(fields()).not.toHaveProperty('Source');
     expect(screen.getByRole('link', { name: /^Comment period details/ })).toHaveAttribute(
       'href',
       '/p/ajax/cp/cp-1/details',

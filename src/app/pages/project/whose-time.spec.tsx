@@ -1,21 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { DemiProject } from 'app/api/api';
 import { CEDAR, TODAY } from './timeline.fixture';
 import { buildTimelineModel, type PhaseItem, type ProponentItem } from './use-timeline-model';
 import { WhoseTime } from './whose-time';
 
-const model = buildTimelineModel({ project: CEDAR, documents: [], lists: [], today: TODAY });
-const ITEMS = model.items.filter(
-  (item): item is PhaseItem | ProponentItem => item.kind === 'phase' || item.kind === 'proponent',
-);
+const phasesOf = (project: DemiProject) =>
+  buildTimelineModel({ project, documents: [], lists: [], today: TODAY }).items.filter(
+    (item): item is PhaseItem | ProponentItem => item.kind === 'phase' || item.kind === 'proponent',
+  );
+const ITEMS = phasesOf(CEDAR);
 
-function renderTime(selectedId: string | null = null) {
+function renderTime(selectedId: string | null = null, items = ITEMS) {
   const onSelect = vi.fn();
   render(
     <WhoseTime
       time={{ eaoDays: 120, proponentDays: 800 }}
-      items={ITEMS}
+      items={items}
       span="4 Aug 2020 – 14 Mar 2023"
       today={TODAY.getTime()}
       selectedId={selectedId}
@@ -51,6 +53,22 @@ describe('WhoseTime', () => {
 
     expect(screen.getAllByRole('button')).toHaveLength(ITEMS.length);
     expect(screen.getAllByRole('button', { name: /^With the proponent, / })).toHaveLength(2);
+  });
+
+  it.each([
+    ['a finished phase by its start alone', true, 'With the proponent, 30 Jun 2025'],
+    ['a running phase up to now', false, 'With the proponent, 30 Jun 2025 – now'],
+  ])('names %s when its end is before its start', (_what, isCompleted, name) => {
+    const reversed = {
+      name: 'DPD Development (Proponent Time)',
+      eaActName: 'EA Act (2018)',
+      startDate: '2025-06-30',
+      endDate: '2025-06-16',
+      isCompleted,
+    };
+    renderTime(null, phasesOf({ ...CEDAR, phases: [reversed] }));
+
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
   });
 
   it('selects a phase from its bar', async () => {

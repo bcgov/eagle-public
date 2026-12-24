@@ -57,6 +57,15 @@ describe('TimelineSearch', () => {
     expect(onSelect).toHaveBeenLastCalledWith(idOf('Amendment #1'));
   });
 
+  it('counts a single hit as one match', async () => {
+    const user = userEvent.setup();
+    const { input } = renderSearch();
+
+    await user.type(input, 'Amendment #1');
+
+    expect(screen.getByText('1 of 1 match')).toBeInTheDocument();
+  });
+
   it('moves to the next hit on Enter and back on Shift+Enter', async () => {
     const user = userEvent.setup();
     const { input, onSelect } = renderSearch();

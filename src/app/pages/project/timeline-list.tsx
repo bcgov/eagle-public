@@ -78,10 +78,17 @@ export function TimelineChip({ chip }: { chip: Chip }) {
   return <span className={`timeline-chip timeline-chip--${chip.tone}`}>{chip.label}</span>;
 }
 
-/** A dated phase's dates: "a – b", "Since a" while it runs, or "a" with no end recorded. */
+/** The recorded end, or null when it is before the start: Track can hold a wrong end date. */
+export function phaseEnd(item: PhaseItem | ProponentItem): string | null {
+  const start = time(item.start);
+  const end = time(item.end);
+  return start != null && end != null && end < start ? null : item.end;
+}
+
+/** A dated phase's dates: "a – b", "Since a" while it runs, or "a" with no usable end. */
 export function phaseRange(item: PhaseItem | ProponentItem): string {
   if (item.status === 'current') return `Since ${dayDate(item.start)}`;
-  return [dayDate(item.start), dayDate(item.end)].filter(Boolean).join(' – ');
+  return [dayDate(item.start), dayDate(phaseEnd(item))].filter(Boolean).join(' – ');
 }
 
 /** The chip an item carries; an issued certificate shows its chip in the details only. */
@@ -133,8 +140,16 @@ export function metaOf(item: TimelineItem, model: TimelineModel): string {
       const phases = stageSetFor(item.actYear).filter((row) => row.name !== POST_DECISION_ROW);
       return `${item.phasesUsed} of ${phases.length} assessment phases`;
     }
-    case 'history':
-      return `${item.childIds.length} phases, not dated · ${item.datedMilestones} dated milestones`;
+    case 'history': {
+      const phases = item.childIds.length;
+      const milestones = item.datedMilestones;
+      return [
+        `${phases} ${phases === 1 ? 'phase' : 'phases'}, not dated`,
+        milestones > 0 && `${milestones} dated ${milestones === 1 ? 'milestone' : 'milestones'}`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
     case 'phase': {
       if (item.status === 'undated') {
         if (item.parentId) return 'Not dated';
@@ -143,22 +158,24 @@ export function metaOf(item: TimelineItem, model: TimelineModel): string {
           ? 'No dates recorded'
           : `Phase ${number + 1} of the ${item.actYear} Act · no dates recorded`;
       }
+      const end = phaseEnd(item);
       const length =
-        item.status === 'current'
-          ? `${span(item.start, today)} so far`
-          : span(item.start, item.end);
-      const end = item.status === 'current' && item.end && `planned to end ${dayDate(item.end)}`;
-      return [item.status === 'planned' && 'Planned', phaseRange(item), length, end]
+        item.status === 'current' ? `${span(item.start, today)} so far` : span(item.start, end);
+      const planned = item.status === 'current' && end && `planned to end ${dayDate(end)}`;
+      return [item.status === 'planned' && 'Planned', phaseRange(item), length, planned]
         .filter(Boolean)
         .join(' · ');
     }
     case 'proponent': {
+      const reversed = phaseEnd(item) !== item.end;
       const length =
-        item.status === 'current' ? `${span(item.start, today)} so far` : duration(item.days);
+        item.status === 'current'
+          ? `${span(item.start, today)} so far`
+          : !reversed && duration(item.days);
       return [
         item.status === 'planned' && 'Planned',
         'Proponent time',
-        `${length}${item.beforePhase ? ` before ${item.beforePhase}` : ''}`,
+        [length, item.beforePhase && `before ${item.beforePhase}`].filter(Boolean).join(' '),
         'EAO’s clock paused',
       ]
         .filter(Boolean)
@@ -460,7 +477,8 @@ export function TimelineList({
         {rows.map((item, index) => {
           const selected = item.id === selectedId;
           const expandable = item.kind === 'history' || item.kind === 'group';
-          const inline = narrow && selected && !expandable && folded !== item.id;
+          const inline =
+            narrow && selected && (expandable ? expandedIds.has(item.id) : folded !== item.id);
           const when = whenOf(item);
           const meta = metaOf(item, model);
           const chip = chipOf(item);

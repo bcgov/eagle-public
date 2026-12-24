@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from 'react';
 import { time as timeOf } from './timeline-axis';
-import { dayDate, duration } from './timeline-list';
+import { dayDate, duration, phaseRange } from './timeline-list';
 import type { PhaseItem, ProponentItem, WhoseTime as Time } from './use-timeline-model';
 
 export interface WhoseTimeProps {
@@ -47,7 +47,7 @@ export function WhoseTime({ time, items, span, today, selectedId, onSelect }: Wh
                     key={item.id}
                     type="button"
                     className="whose-time__bar"
-                    aria-label={`${item.title}, ${dayDate(item.start)} – ${item.status === 'current' || !item.end ? 'now' : dayDate(item.end)}`}
+                    aria-label={`${item.title}, ${item.status === 'current' || !item.end ? `${dayDate(item.start)} – now` : phaseRange(item)}`}
                     aria-pressed={item.id === selectedId}
                     onClick={() => onSelect(item.id)}
                     style={

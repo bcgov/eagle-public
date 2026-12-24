@@ -33,6 +33,7 @@ import {
   visibleRange,
   type View,
 } from './timeline-axis';
+import { phaseEnd } from './timeline-list';
 import type {
   DateRange,
   TimelineItem,
@@ -407,7 +408,7 @@ export function TimelineLanes({
         case 'history': {
           if (item.kind === 'phase' && item.status !== 'undated') {
             if (start == null || end == null || !overlaps(start, end)) break;
-            const title = `${item.title} · ${when(item.start)} to ${when(item.end)}`;
+            const title = phaseEnd(item) ? `${dated} to ${when(item.end)}` : dated;
             const bar = toMark(item, 'phase', start, end, { top: 10, height: 12 }, title);
             out.push({
               ...bar,
@@ -425,7 +426,8 @@ export function TimelineLanes({
         }
         case 'proponent':
           if (start != null && end != null && overlaps(start, end)) {
-            const title = `${item.title} · ${item.days} days`;
+            const length = `${item.days} ${item.days === 1 ? 'day' : 'days'}`;
+            const title = phaseEnd(item) ? `${item.title} · ${length}` : item.title;
             out.push(toMark(item, 'proponent thin', start, end, { top: 13, height: 3 }, title));
           }
           break;

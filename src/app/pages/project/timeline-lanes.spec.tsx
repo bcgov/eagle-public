@@ -33,6 +33,13 @@ function renderLanes(project: DemiProject) {
   };
 }
 
+const PROPONENT_PHASE = 'DPD Development (Proponent Time)';
+/** Cedar with a single phase, which starts on 30 Jun 2025. */
+const onePhase = (name: string, endDate: string, isCompleted = true): DemiProject => ({
+  ...CEDAR,
+  phases: [{ name, eaActName: 'EA Act (2018)', startDate: '2025-06-30', endDate, isCompleted }],
+});
+
 const button = (name: string) => screen.getByRole('button', { name });
 const zoomIn = () => button('Zoom in');
 // The key explains the hidden chart, so it is hidden with it.
@@ -358,6 +365,24 @@ describe('TimelineLanes marks', () => {
 
     expect(screen.queryByTitle(/^Late amendment · planned to/)).not.toBeInTheDocument();
     expect(screen.getByTitle('Late amendment · Planned decision 2 Mar 2026')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a finished phase', 'Readiness Decision', true, 'Readiness Decision · 30 Jun 2025'],
+    ['running proponent time', PROPONENT_PHASE, false, 'With the proponent'],
+  ])('gives %s that ends before its start no end and no length', (_what, name, done, title) => {
+    renderLanes(onePhase(name, '2025-06-16', done));
+
+    expect(screen.getByTitle(title)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['2025-07-01', '1 day'],
+    ['2026-01-16', '200 days'],
+  ])('gives proponent time from 30 Jun 2025 to %s as "%s"', (end, length) => {
+    renderLanes(onePhase(PROPONENT_PHASE, end));
+
+    expect(screen.getByTitle(`With the proponent · ${length}`)).toBeInTheDocument();
   });
 
   it('boxes an undated transition between its known dates', () => {
