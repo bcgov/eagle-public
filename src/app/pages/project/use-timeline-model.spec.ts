@@ -119,7 +119,6 @@ describe('a 2018-only project', () => {
     const [certificate] = ofKind(cedar, 'certificate');
 
     expect(certificate.title).toBe('Environmental Assessment Certificate issued');
-    expect(certificate.source).toBe('track');
     expect(certificate.start).toBe('2023-03-14T07:00:00.000Z');
   });
 
@@ -177,7 +176,6 @@ describe('a transitioned project', () => {
   it('trusts the Track certificate over Eagle still saying In Progress', () => {
     const [certificate] = ofKind(transitioned, 'certificate');
 
-    expect(certificate.source).toBe('track');
     expect(certificate.certificateNumber).toBe('M23-01');
   });
 
@@ -278,10 +276,10 @@ describe('a 2002-certified project before Track', () => {
     expect(today.currentStage).toBe('Construction');
   });
 
-  it('dates the certificate from Eagle', () => {
+  it('dates the certificate from the project decision date', () => {
     const [certificate] = ofKind(certified, 'certificate');
 
-    expect(certificate).toMatchObject({ source: 'eagle', start: '2008-09-24T07:00:00.000Z' });
+    expect(certificate.start).toBe('2008-09-24T07:00:00.000Z');
   });
 
   it('keeps the review milestones and leaves Post Decision off the phase rows', () => {

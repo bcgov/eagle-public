@@ -123,10 +123,14 @@ describe('TimelineDetails', () => {
     expect(fields()['Substantial start']).toBe('Deadline 14 Mar 2028 · not yet decided');
   });
 
-  it('names Eagle as the source of a certificate Eagle records', () => {
+  it('gives a certificate from the project record its Act and date, with no internal source', () => {
     renderDetails(CERTIFIED_2002, 'certificate');
 
-    expect(fields()).toMatchObject({ Issued: '24 Sep 2008', Source: 'Eagle' });
+    expect(fields()).toMatchObject({
+      Act: 'Environmental Assessment Act (2002)',
+      Issued: '24 Sep 2008',
+    });
+    expect(fields()).not.toHaveProperty('Source');
   });
 
   it('explains a certificate whose phases were never dated, in place of whose time', () => {
@@ -149,6 +153,35 @@ describe('TimelineDetails', () => {
     expect(fields()['Happened between']).toMatch(
       /\(last 2002 Act date\) and .* \(first 2018 Act date\)$/,
     );
+    expect(
+      screen.getByText(
+        'The date a project transitions is not recorded. The dashed box on the lanes covers the period it must have happened in.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says an undated phase comes from the project phase history', () => {
+    renderDetails(CERTIFIED_2002, 'phase-2002-referral');
+
+    expect(fields()).toMatchObject({
+      Dates: 'Not dated',
+      Source: 'Project phase history, which holds no dates',
+    });
+  });
+
+  it('says works received the same day may not have been filed together', () => {
+    const works = [
+      work({ startDate: '2025-04-07' }),
+      work({ workTypeId: 9, workType: 'EAC Extension', startDate: '2025-04-07' }),
+    ];
+    renderDetails({ ...CEDAR, works }, 'group-2025-04-07');
+
+    expect(fields()).toMatchObject({ Received: '7 Apr 2025', Works: '2' });
+    expect(
+      screen.getByText(
+        'These works were received on the same day. Whether they were filed together is not recorded.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('lists every phase of the Act on its band, marking the ones the project skipped', () => {
@@ -284,10 +317,16 @@ describe('TimelineDetails', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('says an Act only Track names comes after the ones Eagle lists', () => {
+  it('says an Act after the current one is later and not listed', () => {
     renderModel(ajax(), 'band-2018');
 
-    expect(fields()['On this project']).toBe('Later Act, not listed in Eagle');
+    expect(fields()['On this project']).toBe('Later Act, not listed');
+  });
+
+  it('says an Act is not listed when the project lists none', () => {
+    renderDetails({ name: 'No Acts listed', phases: CEDAR.phases }, 'band-2018');
+
+    expect(fields()['On this project']).toBe('Not listed');
   });
 
   it('lists only the Act’s own milestones under an earlier Act’s history, not comment periods', () => {
