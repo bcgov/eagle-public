@@ -1,12 +1,9 @@
-/* The one blue band. Every page that opens with one draws it here: background, vertical padding,
-   title scale and breadcrumb position are stated once and nowhere else. Tokens come from
-   @bcgov/design-tokens and eao-tokens.css. The inner element carries `page-container`, so the
-   band's content lines up with the header, the footer and the rest of the page. */
+/* The one blue band, stated once here. The inner element carries `page-container`, so its content
+   lines up with the header, the footer and the rest of the page. */
 
 .page-masthead {
-  /* The app's blue focus ring is lost on this blue; gold clears 3:1 on it. Inherited, so a page
-     rule that paints its own ring picks the band's colour up wherever the two stylesheets land in
-     the cascade. */
+  /* The app's blue focus ring is lost on this blue; gold clears 3:1. Set as an inherited property
+     so a page rule that paints its own ring uses it whatever the cascade order. */
   --focus-ring-color: var(--theme-primary-gold);
 
   background: var(--theme-primary-blue);
@@ -29,9 +26,8 @@
   margin-bottom: var(--layout-margin-medium);
 }
 
-/* The trail keeps to that one line whatever the page is called: a second crumb line lands under
-   the title on that page alone. The current page's crumb elides, the way its title does; the
-   crumbs above it are short and stay whole. */
+/* A second crumb line would push the title down on that page alone, so the current page's crumb
+   elides; the crumbs above it are short and stay whole. */
 .page-masthead__trail .breadcrumbs__list {
   flex-wrap: nowrap;
 }
@@ -48,9 +44,8 @@
   text-overflow: ellipsis;
 }
 
-/* Title and its meta line, then the page's controls under them, left-aligned with the title: the
-   same shape at every width, so the three bands come out within a few pixels of each other before
-   the floor below is applied. */
+/* The same shape at every width keeps the bands within a few pixels of each other before the
+   min-height below applies. */
 .page-masthead__row {
   display: flex;
   flex-direction: column;
@@ -89,16 +84,8 @@
   gap: var(--layout-padding-small);
 }
 
-/* From the wide gutter up, every band is at least the same height, whatever the page puts in it.
-   The text pages' lede can take it past the floor: it wraps rather than elide, since cutting a
-   sentence short loses what the page is for.
-   The floor is the tallest band the site has - search, whose title is followed by the keyword
-   field and the record-type row - and e2e/tests/page-layout.spec.ts fails if a page outgrows it.
-   The title and the meta line take one line each and elide, so a long project name cannot push
-   the band past this; the full name stays in the element's `title`.
-   Below this width the bands are sized by their content: a project name and the home search row
-   wrap by different amounts on a phone, and holding a phone band open to the tallest of them would
-   push the page itself off the screen. */
+/* The floor is the tallest band, search; e2e/tests/page-layout.spec.ts fails if a page outgrows it.
+   Narrower bands fit their content: a phone band as tall as search pushes the page off screen. */
 @media (width >= 860px) {
   .page-masthead {
     min-height: 14rem;

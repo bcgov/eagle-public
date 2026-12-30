@@ -1,27 +1,22 @@
 /**
- * The states the parity gate compares, as data.
- *
- * The reference capture replays these steps against the design prototype and the parity spec
- * replays the identical list against the built /search page. Neither file holds a selector: they
- * both resolve `control` through `selectors.ts`, so a step list is side-agnostic by construction.
+ * Replayed against both the design prototype and the built /search page, so no step holds a
+ * selector: `control` resolves through `selectors.ts`.
  */
 import type { ControlKey } from './selectors';
 
 export type Step =
   | { do: 'click'; control: ControlKey }
   | { do: 'fill'; control: ControlKey; value: string }
-  // `state` defaults to 'visible'. 'attached' is for a control the parity gate deliberately hides
-  // with CSS (the scope segment): what matters there is DOM presence, which is all the app itself
-  // ever reads, not the pixel-visibility a screenshot cares about.
+  // Defaults to 'visible'. 'attached' is for the scope segment, which the parity gate hides with
+  // CSS while the app only reads whether it is in the DOM.
   | { do: 'waitFor'; control: ControlKey; state?: 'visible' | 'attached' }
   // Waits for the control's text content to be non-empty, for a control that is on the page and
   // visible from the start but renders empty until an answer lands (the toolbar's result count).
   | { do: 'waitForText'; control: ControlKey };
 
 /**
- * Something a viewer can see, checked on both sides. `boxHeight`/`minHeight`/`boxMinWidth` read
- * `boundingBox()`; the rest read `getComputedStyle`. `styleVar` compares against the value the
- * browser resolves the named design token to, so a token that moves moves both sides together.
+ * Checked on both sides. `styleVar` compares against the value the browser resolves the design
+ * token to, so a token that moves moves both sides together.
  */
 export type Measurement =
   | { kind: 'boxHeight'; control: ControlKey; px: number }
@@ -49,9 +44,8 @@ export interface ParityState {
   /** Defaults to both widths. A state the narrow layout has no equivalent for names one. */
   widths?: readonly number[];
   /**
-   * Compare the viewport instead of the whole document, on both sides. For a state whose subject
-   * is a `position: fixed` overlay: the app's picker closes on the scroll a full-page shot does,
-   * so the full-page image would be of a page with the picker already gone.
+   * Compare the viewport, not the whole document, on both sides: the app's picker is a fixed
+   * overlay that closes on the scroll a full-page shot performs.
    */
   viewportOnly?: boolean;
   /**
@@ -92,15 +86,8 @@ export const CONTENT_SEARCH_STATE = '04-document-content-search';
 const HELP_AND_TOUR = '[data-help]';
 
 /**
- * Waits for the first search answer to have reached the toolbar before anything reads the page.
- *
- * `GuidedTour` builds its step list from `document.querySelector` the moment "Take the tour" is
- * pressed, and skips any `data-tour` anchor not on the page at that instant. Pressed early enough
- * — before the count status has anything to say — a slow render can still be short one anchor
- * (the scope switch is the one this gate was built to name), so the tour counts fewer steps than
- * the reference and every later "Next" lands one step ahead of it. The count going non-empty is
- * the one signal, from the page itself, that the render this reads is the settled one. Every state
- * that reads the toolbar this way runs this first.
+ * The tour skips any `data-tour` anchor missing when it starts, so an early click counts fewer
+ * steps than the reference. A non-empty result count means the first search has rendered.
  */
 const TOOLBAR_SETTLED: Step[] = [
   { do: 'waitFor', control: 'scopeSegment', state: 'attached' },
@@ -266,10 +253,8 @@ export const STATES: ParityState[] = [
 ];
 
 /**
- * Tour steps 2-7 differ only by how many times Next has been pressed.
- *
- * Wide width only: the tour skips any step whose anchor is not rendered, and the narrow layout
- * drops several anchors, so the step numbers do not line up there.
+ * Steps 6 and 7 are wide only: the tour skips anchors that are not rendered, and the narrow
+ * layout drops several, so the step numbers stop lining up there.
  */
 function tourSteps(): ParityState[] {
   const openTour: Step[] = [
