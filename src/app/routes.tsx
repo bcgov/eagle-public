@@ -47,6 +47,11 @@ function aboutSectionRedirect(section: SectionId) {
     redirect(`/about${new URL(request.url).search}#${section}`);
 }
 
+/** The router decodes params, so an id going back into a path has to be encoded again. */
+function encoded(param: string | undefined): string {
+  return encodeURIComponent(param ?? '');
+}
+
 export const routes: RouteObject[] = [
   {
     path: '/',
@@ -67,7 +72,9 @@ export const routes: RouteObject[] = [
       {
         path: 'pn/:projId/cp/:commentPeriodId',
         loader: ({ params }) =>
-          redirect(`/pn/${params['projId']}/cp/${params['commentPeriodId']}/details`),
+          redirect(
+            `/pn/${encoded(params['projId'])}/cp/${encoded(params['commentPeriodId'])}/details`,
+          ),
       },
       { path: 'pn/:projId/cp/:commentPeriodId/details', Component: Comments },
 
@@ -79,7 +86,7 @@ export const routes: RouteObject[] = [
         children: [
           {
             index: true,
-            loader: ({ params }) => redirect(`/pn/${params['projId']}/overview`),
+            loader: ({ params }) => redirect(`/pn/${encoded(params['projId'])}/overview`),
           },
           { path: 'overview', Component: OverviewTab },
           { path: 'engagement', Component: EngagementTab },
@@ -109,7 +116,7 @@ export const routes: RouteObject[] = [
         path: `p/:projId/${COMMENT_PERIOD_SEGMENT}/:commentPeriodId`,
         loader: ({ params }) =>
           redirect(
-            `/p/${params['projId']}/${COMMENT_PERIOD_SEGMENT}/${params['commentPeriodId']}/details`,
+            `/p/${encoded(params['projId'])}/${COMMENT_PERIOD_SEGMENT}/${encoded(params['commentPeriodId'])}/details`,
           ),
       },
       { path: `p/:projId/${COMMENT_PERIOD_SEGMENT}/:commentPeriodId/details`, Component: Comments },
@@ -121,7 +128,7 @@ export const routes: RouteObject[] = [
         children: [
           {
             index: true,
-            loader: ({ params }) => redirect(`/p/${params['projId']}/overview`),
+            loader: ({ params }) => redirect(`/p/${encoded(params['projId'])}/overview`),
           },
           { path: 'overview', Component: standardTab('overview', OverviewTab) },
           { path: 'timeline', Component: standardTab('timeline', TimelineTab) },
@@ -144,13 +151,15 @@ export const routes: RouteObject[] = [
           ...LEGACY_DOCUMENT_TABS.map((tab) => ({
             path: tab,
             loader: ({ params, request }: LoaderFunctionArgs) =>
-              redirect(`/p/${params['projId']}/documents/${tab}${new URL(request.url).search}`),
+              redirect(
+                `/p/${encoded(params['projId'])}/documents/${tab}${new URL(request.url).search}`,
+              ),
           })),
           // Same for the two tabs the redesign renamed.
           ...RENAMED_PROJECT_TABS.map(({ from, to }) => ({
             path: from,
             loader: ({ params, request }: LoaderFunctionArgs) =>
-              redirect(`/p/${params['projId']}/${to}${new URL(request.url).search}`),
+              redirect(`/p/${encoded(params['projId'])}/${to}${new URL(request.url).search}`),
           })),
           { path: 'decisions', Component: standardTab('decisions', DecisionsTab) },
           { path: 'compliance', Component: standardTab('compliance', ComplianceTab) },
