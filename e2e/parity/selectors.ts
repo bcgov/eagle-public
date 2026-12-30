@@ -1,20 +1,5 @@
-/**
- * One control, two selectors: how the design prototype exposes it, and how the built page does.
- *
- * The parity gate drives the same step list against both, so this is the only file that has to
- * change when either side renames something. `proto` values are verified against
- * `design/handoffs/unified-search/Display Grid - Rebuild.dc.html`.
- *
- * `app` values are the contract the unified /search page is expected to meet. The grid components
- * exist on this branch, so every entry that names a control the grid itself renders has been
- * checked against the real class name or `data-tour` hook and is verified.
- *
- * Still unverified, because the page around the grid is Phase 2 work: the search box
- * (`data-tour="search"`), the record-type tabs (`"types"`), the scope switch (`"scope"`), the
- * search-help link and dialog, and the guided tour. Phase 2 has to put those hooks on the page for
- * these entries to resolve. The parity spec skips itself until `.display-grid` is on the page, so
- * the first Phase 2 run is what confirms them.
- */
+// The parity gate drives one step list against two pages: `proto` is the design prototype
+// (`design/handoffs/unified-search/Display Grid - Rebuild.dc.html`), `app` the built /search.
 export type ControlKey =
   | 'root'
   | 'searchInput'
