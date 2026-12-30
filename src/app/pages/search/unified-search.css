@@ -95,7 +95,7 @@
 }
 
 /* Outlined on the band, white fill when chosen: fill and weight mark the chosen type beside
-   aria-pressed. The small inset keeps the pills on one line at 860px; BCDS's 0.75rem wrapped. */
+   aria-checked. The small inset keeps the pills on one line at 860px; BCDS's 0.75rem wrapped. */
 .unified-search .unified-search__pill {
   display: inline-flex;
   align-items: center;
