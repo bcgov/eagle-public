@@ -13,8 +13,6 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 ## Accessibility
 
 - 2026-10-20 eagle-public: `components/filters/custom-multi-select.tsx` (project document tab filters, `search-filter-template.tsx`) is a div combobox without ARIA 1.2 structure. Rebuild it on a real input with `aria-activedescendant`.
-- 2026-10-20 eagle-public: `pages/search/unified-search.tsx:737,803`: the scope switch and record-type pills are `aria-pressed` buttons; rebuild them as a radiogroup (`role="radio"`, `aria-checked`).
-- 2026-10-20 eagle-public: `modal.tsx:92-95`: drop `role="dialog"` and the eslint-disable; fix `update-gallery.spec` and `open-for-comment.spec`, which depend on it.
 - 2026-10-20 eagle-public: Design decision: the gold active-tab underline (`src/assets/styles/components/tab-nav.css` `.nav-tabs .nav-link.active`) measures 1.72:1 against white, under the 3:1 non-text floor (WCAG 1.4.11).
 - 2026-10-20 eagle-public: Design decision: the guided-tour gold spotlight ring (`--theme-gold-90`, `components/display-grid/guided-tour.tsx:447`) measures 1.73:1 against white, under 3:1.
 - 2026-10-20 eagle-public: Design decision: the row checkbox is 16px (13px in the phone passage list), under the 24px target size; the grid tables share it.
@@ -33,7 +31,4 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 ## Cleanup
 
 - 2026-10-20 eagle-public: `config/config.ts:216,220`: `surveyUrl()` and `showSurveyBanner()` have no consumer. Decide if the survey returns; if not, delete both and the `SURVEY_URL` and `SHOW_SURVEY_BANNER` keys.
-- 2026-10-29 eagle-public: `routes.tsx:71,83,112,124,147,153`: legacy redirects rebuild paths from router-decoded `projId` and `commentPeriodId` without `encodeURIComponent`, so an id holding `?` or `#` breaks the redirect.
 - 2026-11-02 eagle-public: `e2e/tests/page-layout.spec.ts`: move the `ready(page, 500)` calls to a locator, then delete the number branch of `ready()` in `e2e/support/helpers.ts`.
-- 2026-11-02 eagle-public: trim the six comment blocks over 2 lines in e2e/parity/states.ts (lines 1, 13, 21, 51, 95 and one more) to the non-obvious why only.
-- 2026-11-06 eagle-public: `src/app/layout/page-masthead.css`: 5 comment blocks run past 2 lines (lines 1, 7, 32, 51, 92); trim each to the non-obvious why.
