@@ -218,12 +218,12 @@ for (const width of WIDTHS) {
       - link "Search help"
     `);
     await expect(page.locator(selectorFor('recordTypes', 'app'))).toMatchAriaSnapshot(`
-      - group "Record type":
+      - radiogroup "Record type":
         - /children: equal
-        - button "Projects 12"
-        - button "Documents 18" [pressed]
-        - button "Updates 10"
-        - button "Comment periods 0"
+        - radio "Projects 12"
+        - radio "Documents 18" [checked]
+        - radio "Updates 10"
+        - radio "Comment periods 0"
     `);
     // The scope segment is hidden by this harness (`drive.ts`).
     await expect(page.locator(selectorFor('toolbar', 'app'))).toMatchAriaSnapshot(`

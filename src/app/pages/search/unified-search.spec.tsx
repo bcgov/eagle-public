@@ -243,7 +243,7 @@ async function settle(debounceMs: number): Promise<void> {
 }
 
 function pill(name: RegExp) {
-  return screen.getByRole('button', { name });
+  return screen.getByRole('radio', { name });
 }
 
 /** Turns eagle-notify on for one test, the way a deployed environment's config does. */
@@ -300,7 +300,7 @@ describe('UnifiedSearch', () => {
     renderSearch('/search');
 
     expect(await screen.findByText('Fish habitat report')).toBeInTheDocument();
-    expect(pill(/^Documents/)).toHaveAttribute('aria-pressed', 'true');
+    expect(pill(/^Documents/)).toBeChecked();
   });
 
   it('leads with the breadcrumb and the title, and nothing between them', async () => {
@@ -324,7 +324,7 @@ describe('UnifiedSearch', () => {
         name: 'Search projects, documents, updates and comment periods',
       }),
     ).toHaveAttribute('placeholder', 'Search projects and more');
-    expect(within(band).getByRole('group', { name: 'Record type' })).toBeInTheDocument();
+    expect(within(band).getByRole('radiogroup', { name: 'Record type' })).toBeInTheDocument();
     expect(within(band).getByRole('link', { name: /Search help/ })).toBeInTheDocument();
   });
 
@@ -351,6 +351,25 @@ describe('UnifiedSearch', () => {
     expect(query.get('sortBy')).toBeNull();
     // The field follows the URL rather than emptying itself on the way across.
     expect(screen.getByRole('searchbox')).toHaveValue('fish');
+  });
+
+  it('keeps the record type and its filters until a type the arrow keys reached is chosen', async () => {
+    const user = userEvent.setup();
+    const { router } = renderSearch('/search?record=projects&region=Skeena&sortBy=%2Bname');
+    await screen.findByText('Alpha Mine');
+    const address = router.state.location.search;
+    act(() => pill(/^Projects/).focus());
+
+    await user.keyboard('{ArrowRight}');
+
+    expect(pill(/^Documents/)).toHaveFocus();
+    expect(pill(/^Projects/)).toBeChecked();
+    expect(router.state.location.search).toBe(address);
+
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(pill(/^Documents/)).toBeChecked());
+    expect(router.state.location.search).not.toContain('region');
   });
 
   it('offers a name filter cell on documents', async () => {
@@ -1246,11 +1265,11 @@ describe('the inside-documents scope', () => {
     const user = userEvent.setup();
     renderSearch('/search');
 
-    expect(await screen.findByRole('button', { name: 'Inside documents' })).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: 'Inside documents' })).toBeInTheDocument();
 
     await user.click(pill(/^Projects/));
     await screen.findByText('Alpha Mine');
-    expect(screen.queryByRole('button', { name: 'Inside documents' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Inside documents' })).not.toBeInTheDocument();
   });
 
   it('hides the switch where the environment has no text search', async () => {
@@ -1260,7 +1279,7 @@ describe('the inside-documents scope', () => {
 
     await screen.findByText('Fish habitat report');
 
-    expect(screen.queryByRole('button', { name: 'Inside documents' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Inside documents' })).not.toBeInTheDocument();
   });
 
   it('reads the passages of the keyword rather than the names', async () => {
@@ -1269,7 +1288,7 @@ describe('the inside-documents scope', () => {
     renderSearch('/search?keywords=habitat');
 
     await screen.findByText('Fish habitat report');
-    await user.click(screen.getByRole('button', { name: 'Inside documents' }));
+    await user.click(screen.getByRole('radio', { name: 'Inside documents' }));
 
     // The term itself is wrapped in a mark, so the assertion reads the words around it.
     await screen.findByText(/near the culvert/);
@@ -1325,7 +1344,7 @@ describe('the inside-documents scope', () => {
     renderSearch('/search?keywords=habitat');
 
     await screen.findByText('Fish habitat report');
-    await user.click(screen.getByRole('button', { name: 'Inside documents' }));
+    await user.click(screen.getByRole('radio', { name: 'Inside documents' }));
 
     const passage = await screen.findByText(/near the culvert/);
     expect(passage.textContent).toBe('fish passage habitat near the culvert');
@@ -1392,7 +1411,7 @@ describe('the inside-documents scope', () => {
     const { router } = renderSearch('/search?keywords=habitat');
 
     await screen.findByText('Fish habitat report');
-    await user.click(screen.getByRole('button', { name: 'Inside documents' }));
+    await user.click(screen.getByRole('radio', { name: 'Inside documents' }));
     // The term itself is wrapped in a mark, so the assertion reads the words around it.
     await screen.findByText(/near the culvert/);
 
@@ -1400,7 +1419,7 @@ describe('the inside-documents scope', () => {
     // Most matches is the only order here, and a select with one option is no choice.
     expect(screen.queryByRole('combobox', { name: 'Sort' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Names & details' }));
+    await user.click(screen.getByRole('radio', { name: 'Names & details' }));
     await screen.findByText('Fish habitat report');
     expect(new URLSearchParams(router.state.location.search).get('sortBy')).toBeNull();
     expect(asked(fetchMock, 'documents').at(-1)?.has('sort')).toBe(false);
@@ -1474,7 +1493,7 @@ describe('the inside-documents scope', () => {
       await screen.findByRole('button', { name: 'Review and download (1)' }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Inside documents' }));
+    await user.click(screen.getByRole('radio', { name: 'Inside documents' }));
 
     await screen.findByText(/near the culvert/);
     expect(screen.getByRole('checkbox', { name: 'Select Fish habitat report' })).toBeChecked();
@@ -1523,7 +1542,7 @@ describe('the inside-documents scope', () => {
     // Only the documents tab reads its own scope; the rest still count names and details.
     expect(within(pill(/^Projects/)).getByText('12')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Names & details' }));
+    await user.click(screen.getByRole('radio', { name: 'Names & details' }));
     await screen.findByText('Fish habitat report');
     expect(within(pill(/^Documents/)).getByText('0')).toBeInTheDocument();
   });
@@ -1541,7 +1560,7 @@ describe('the inside-documents scope', () => {
     await screen.findByText('Fish habitat report');
 
     const release = holdAnswersFor('documents/passages');
-    await user.click(screen.getByRole('button', { name: 'Inside documents' }));
+    await user.click(screen.getByRole('radio', { name: 'Inside documents' }));
 
     /* A name row read as a passage group carries no passages, so it would draw as an empty
        document until the passages land. */
@@ -1605,11 +1624,8 @@ describe('the comment periods tab', () => {
   it('is offered among the record types', () => {
     renderSearch('/search');
 
-    const types = screen.getByRole('group', { name: 'Record type' });
-    expect(within(types).getByRole('button', { name: /^Comment periods/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    const types = screen.getByRole('radiogroup', { name: 'Record type' });
+    expect(within(types).getByRole('radio', { name: /^Comment periods/ })).not.toBeChecked();
   });
 
   it('reads /comment-periods when the address names the tab', async () => {
@@ -1617,7 +1633,7 @@ describe('the comment periods tab', () => {
     renderSearch('/search?record=commentPeriods');
 
     await waitFor(() => expect(asked(fetchMock, 'comment-periods').length).toBeGreaterThan(0));
-    expect(pill(/^Comment periods/)).toHaveAttribute('aria-pressed', 'true');
+    expect(pill(/^Comment periods/)).toBeChecked();
   });
 
   it('draws each period as a row linking to its details page under its project', async () => {

@@ -81,11 +81,11 @@ export const SELECTORS: Record<ControlKey, ControlSelector> = {
   },
   recordPillOn: {
     proto: '[data-tour="types"] button[aria-pressed="true"]',
-    app: '[data-tour="types"] button[aria-pressed="true"]',
+    app: '[data-tour="types"] button[aria-checked="true"]',
   },
   recordPillOff: {
     proto: '[data-tour="types"] button[aria-pressed="false"]',
-    app: '[data-tour="types"] button[aria-pressed="false"]',
+    app: '[data-tour="types"] button[aria-checked="false"]',
   },
   scopeNames: {
     proto: '[data-tour="scope"] button:has-text("Names & details")',

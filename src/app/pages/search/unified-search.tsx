@@ -60,6 +60,7 @@ import {
 } from 'app/state/bulk-download';
 import { isSafeUrl } from 'app/utils/safe-url';
 import { documentDownloadUrl, documentInlineUrl } from 'app/utils/utils';
+import { ChoiceGroup } from './choice-group';
 import { takesFilter, toNativeFilters, typedText, withRowOptions } from './search-filters';
 import {
   nounOf,
@@ -693,27 +694,32 @@ export function UnifiedSearch() {
   );
 
   const scopeControl = scopeShown ? (
-    <div
+    <ChoiceGroup
+      label="Search documents by"
+      tourId="scope"
       className="unified-search__scope"
-      data-tour="scope"
-      role="group"
-      aria-label="Search documents by"
-    >
-      {SCOPE_OPTIONS.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className={`unified-search__scope-option${
-            scope === option.value ? ' unified-search__scope-option--on' : ''
-          }`}
-          aria-pressed={scope === option.value}
-          onClick={() => setScope(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+      optionClassName="unified-search__scope-option"
+      options={SCOPE_OPTIONS}
+      value={scope}
+      onChange={setScope}
+    />
   ) : undefined;
+
+  const recordOptions = RECORD_TYPES.map((id) => {
+    const count = id === 'documents' && insideTotal !== null ? insideTotal : counts?.[id];
+    return {
+      value: id,
+      label: (
+        <>
+          {recordLabel(id)}
+          {/* An unknown total renders no badge: a zero would claim the type has no matches. */}
+          {typeof count === 'number' && (
+            <span className="unified-search__pill-count">{count.toLocaleString('en-CA')}</span>
+          )}
+        </>
+      ),
+    };
+  });
 
   return (
     <div className="unified-search">
@@ -756,34 +762,15 @@ export function UnifiedSearch() {
           </Link>
         </div>
 
-        <div
+        <ChoiceGroup
+          label="Record type"
+          tourId="types"
           className="unified-search__types"
-          data-tour="types"
-          role="group"
-          aria-label="Record type"
-        >
-          {RECORD_TYPES.map((id) => {
-            const on = id === record;
-            const count = id === 'documents' && insideTotal !== null ? insideTotal : counts?.[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`unified-search__pill${on ? ' unified-search__pill--on' : ''}`}
-                aria-pressed={on}
-                onClick={() => switchRecord(id)}
-              >
-                {recordLabel(id)}
-                {/* An unknown total renders no badge: a zero would claim the type has no matches. */}
-                {typeof count === 'number' && (
-                  <span className="unified-search__pill-count">
-                    {count.toLocaleString('en-CA')}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+          optionClassName="unified-search__pill"
+          options={recordOptions}
+          value={record}
+          onChange={switchRecord}
+        />
       </PageMasthead>
 
       <div className="unified-search__body page-container">
