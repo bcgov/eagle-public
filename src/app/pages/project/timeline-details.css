@@ -71,6 +71,7 @@
 
   .timeline-details__field dt {
     flex-basis: auto;
+    font: var(--typography-regular-label);
   }
 }
 
@@ -232,7 +233,6 @@
 .milestones__item {
   display: flex;
   gap: 10px;
-  min-height: 40px;
 }
 
 .milestones__mark {
@@ -242,7 +242,7 @@
   justify-content: center;
 }
 
-.milestones__item:not(:last-child) .milestones__mark::after {
+.milestones__mark::after {
   content: '';
   position: absolute;
   top: 18px;
@@ -251,8 +251,7 @@
   background: var(--theme-gray-50);
 }
 
-.milestones__item--planned .milestones__mark::after,
-.milestones__item:has(+ .milestones__item--planned) .milestones__mark::after {
+.milestones__item--planned .milestones__mark::after {
   background: repeating-linear-gradient(180deg, var(--theme-gray-50) 0 3px, transparent 3px 6px);
 }
 
@@ -286,6 +285,7 @@
 .milestones__text {
   flex: 1 1 auto;
   min-width: 0;
+  padding-bottom: var(--layout-padding-small);
 }
 
 .milestones__name {
@@ -298,21 +298,22 @@
 }
 
 .milestones__date {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font: var(--typography-regular-label);
   color: var(--typography-color-secondary);
 }
 
 .milestones__planned {
   display: inline-flex;
-  margin-left: var(--layout-padding-small);
-  vertical-align: middle;
   align-items: center;
   height: 18px;
   padding: 0 6px;
   border: var(--layout-border-width-small) dashed var(--theme-gray-80);
   border-radius: var(--layout-border-radius-circular);
-  font: var(--typography-regular-label);
+  font: var(--typography-bold-label);
+  color: var(--typography-color-primary);
 }
 
 /* Phases and steps of an Act. */

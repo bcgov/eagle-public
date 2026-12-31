@@ -489,7 +489,8 @@ export function TimelineList({
             narrow &&
             when &&
             !['band', 'phase', 'today'].includes(item.kind) &&
-            !meta.startsWith(when)
+            !meta.startsWith(when) &&
+            meta !== `Decided ${when}`
               ? `${when} · ${meta}`
               : narrow && item.kind === 'phase' && item.status === 'undated' && !item.parentId
                 ? `Not dated · ${meta}`

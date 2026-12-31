@@ -106,12 +106,12 @@
 
 .timeline-after__note {
   margin: 0;
-  font: var(--typography-regular-small-body);
+  font: var(--typography-regular-label);
   color: var(--typography-color-secondary);
 }
 
 .timeline-after__note--missing {
-  font: var(--typography-bold-small-body);
+  font: var(--typography-bold-label);
   color: var(--typography-color-primary);
 }
 
@@ -134,10 +134,10 @@
 }
 
 .timeline-after__bar {
-  height: 5px;
+  height: 6px;
   margin-bottom: 8px;
   border-radius: 2px;
-  background: var(--theme-gray-30);
+  background: var(--theme-gray-40);
 }
 
 .timeline-after__stage--reached .timeline-after__bar {
@@ -173,6 +173,10 @@
 
   .timeline-after__header {
     flex-direction: column;
+  }
+
+  .timeline-after__title {
+    font: var(--typography-bold-small-body);
   }
 
   .timeline-after__stages {
