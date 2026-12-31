@@ -118,7 +118,14 @@ describe('TimelineDetails', () => {
       'Planned decision': '15 Mar 2027 (Planned)',
     });
     expect(fields()).not.toHaveProperty('Track work');
+    expect(fields()).not.toHaveProperty('Decision');
     expect(screen.getByRole('heading', { name: 'Milestones · 4' })).toBeInTheDocument();
+  });
+
+  it('gives ended work its decision', () => {
+    renderDetails(CEDAR, 'work-100');
+
+    expect(fields()).toMatchObject({ Status: 'Completed', Decision: 'Approved' });
   });
 
   it('gives an issued certificate its date and whose time, with no internal source', () => {
@@ -379,6 +386,21 @@ describe('TimelineDetails', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['band-2018', 'Current Act'],
+    ['band-2002', 'Earlier Act'],
+  ])('says where %s stands on a project with two Acts', (band, standing) => {
+    renderDetails(TRANSITIONED, band);
+
+    expect(fields()['On this project']).toBe(standing);
+  });
+
+  it('does not call the only Act of a project the current one', () => {
+    renderDetails(CEDAR, 'band-2018');
+
+    expect(fields()).not.toHaveProperty('On this project');
+  });
+
   it('says an Act after the current one is later and not listed', () => {
     renderModel(ajax(), 'band-2018');
 
@@ -422,6 +444,8 @@ describe('TimelineDetails', () => {
     renderDetails(SECOND_ASSESSMENT, 'branch-104');
 
     expect(fields()['First assessment']).toMatch(/^Assessment terminated, \d+ \w{3} \d{4}$/);
+    // Its date is on the row.
+    expect(fields()).not.toHaveProperty('Began');
   });
 });
 

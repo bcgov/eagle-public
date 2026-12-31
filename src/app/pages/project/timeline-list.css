@@ -22,6 +22,9 @@
 
 .timeline-list--narrow {
   max-height: none;
+  padding: var(--layout-padding-xsmall) 0 0;
+  border-width: var(--layout-border-width-small) 0 0;
+  border-radius: 0;
 }
 
 .timeline-list__row {
@@ -126,7 +129,7 @@
 }
 
 .timeline-line--undated {
-  --line-width: 2px;
+  --line-width: 4px;
   background: repeating-linear-gradient(180deg, var(--theme-gray-60) 0 4px, transparent 4px 8px);
 }
 
@@ -210,8 +213,55 @@
   color: var(--typography-color-secondary);
 }
 
+/* A long chip drops below the text on a phone, where beside it the title would wrap. */
+.timeline-list--narrow .timeline-list__button {
+  position: relative;
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: var(--layout-padding-xsmall);
+  padding-right: 30px;
+}
+
+.timeline-list--narrow .timeline-list__text {
+  flex-basis: 120px;
+}
+
+.timeline-list--narrow .timeline-list__caret {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+}
+
 .timeline-list__inline {
+  position: relative;
   margin: 2px 0 10px var(--layout-padding-small);
+}
+
+.timeline-list__inline .timeline-details {
+  gap: 12px;
+  padding: 14px;
+}
+
+/* The row above names the item; its title stays as a heading for screen readers. */
+.timeline-list__inline .timeline-details__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.timeline-list__inline .timeline-details__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--layout-padding-small);
+}
+
+.timeline-list__inline .timeline-details__heading {
+  margin-top: 0;
 }
 
 .timeline-chip {
@@ -372,7 +422,6 @@
 }
 
 .timeline-node--diamond {
-  /* A 10px square turned 45 degrees spans 14px. */
   width: 10px;
   height: 10px;
   border-radius: 2px;
@@ -385,6 +434,8 @@
 }
 
 .timeline-node--open {
+  width: 14px;
+  height: 14px;
   background: var(--theme-gray-white);
   border: 2px dashed var(--theme-gray-80);
 }

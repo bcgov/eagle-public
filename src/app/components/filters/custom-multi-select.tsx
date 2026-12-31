@@ -1,15 +1,25 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
 
 export type CustomMultiSelectOption = Record<string, any>;
 
 interface CustomMultiSelectProps {
-  id?: string;
+  /** The text box takes this id, so the field's `<label htmlFor>` names it. */
+  id: string;
+  /** The field's visible label, which names its list and its clear button. */
+  label: string;
   items: CustomMultiSelectOption[];
   selected: CustomMultiSelectOption[];
   bindLabel?: string;
   groupBy?: string | null;
   placeholder?: string;
-  disabled?: boolean;
   onChange: (selected: CustomMultiSelectOption[]) => void;
 }
 
@@ -27,38 +37,32 @@ function fullLabel(item: CustomMultiSelectOption, bindLabel: string, groupBy: st
   return group ? `${label} (${group})` : label;
 }
 
+/**
+ * A multi-select filter (WAI-ARIA combobox with list autocomplete). Focus stays in the text box;
+ * the arrow keys move the highlighted option.
+ */
 export function CustomMultiSelect({
-  id = '',
+  id,
+  label,
   items,
   selected,
   bindLabel = 'label',
   groupBy = null,
   placeholder = 'Select items',
-  disabled = false,
   onChange,
 }: CustomMultiSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [focusedIndex, setFocusedIndex] = useState(-1);
-  const hostRef = useRef<HTMLDivElement>(null);
-  const groupIdBase = useId();
-
-  useEffect(() => {
-    if (!isOpen) return;
-    function onDocumentClick(event: MouseEvent): void {
-      if (hostRef.current && !hostRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-        setSearchTerm('');
-      }
-    }
-    document.addEventListener('click', onDocumentClick);
-    return () => document.removeEventListener('click', onDocumentClick);
-  }, [isOpen]);
+  // The option itself, not its position, so the highlight survives the list growing after a pick.
+  const [highlighted, setHighlighted] = useState<CustomMultiSelectOption | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const baseId = useId();
+  const listId = `${baseId}-list`;
 
   const getLabel = (item: CustomMultiSelectOption): string => item[bindLabel] || '';
 
   const filteredItems = useMemo(() => {
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
     if (!term) return items;
     // Only a typed year reaches the group, so a single digit does not list every phase.
     const searchGroup = /^\d{4}$/.test(term) ? groupBy : null;
@@ -81,112 +85,140 @@ export function CustomMultiSelect({
   }, [filteredItems, groupBy]);
 
   const flatItems = useMemo(() => groupedItems.flatMap((group) => group.items), [groupedItems]);
+  const current = isOpen ? flatItems.findIndex((item) => sameOption(item, highlighted)) : -1;
+  const optionId = (index: number) => `${baseId}-option-${index}`;
+  const activeId = current >= 0 ? optionId(current) : undefined;
+
+  useEffect(() => {
+    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId, flatItems]);
 
   const isSelected = (item: CustomMultiSelectOption): boolean =>
     selected.some((entry) => sameOption(item, entry));
 
-  function toggleDropdown(): void {
-    if (disabled) return;
-    setIsOpen((open) => !open);
-    setFocusedIndex(-1);
+  function close(): void {
+    setIsOpen(false);
     setSearchTerm('');
+    setHighlighted(null);
   }
 
-  function selectItem(item: CustomMultiSelectOption): void {
+  function toggleItem(item: CustomMultiSelectOption): void {
     if (isSelected(item)) {
       onChange(selected.filter((entry) => !sameOption(item, entry)));
     } else {
       onChange([...selected, item]);
     }
     setSearchTerm('');
-    setFocusedIndex(-1);
+    setHighlighted(item);
   }
 
-  function onKeyDown(event: React.KeyboardEvent): void {
+  /** The pressed chip or clear button goes away with its value, so focus moves to the text box. */
+  function removeWith(next: CustomMultiSelectOption[]): (event: MouseEvent) => void {
+    return (event) => {
+      event.stopPropagation();
+      onChange(next);
+      inputRef.current?.focus();
+    };
+  }
+
+  function onControlClick(event: MouseEvent): void {
+    inputRef.current?.focus();
+    const placingCaret = event.target === inputRef.current && searchTerm !== '';
+    if (!isOpen) setIsOpen(true);
+    else if (!placingCaret) close();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        setFocusedIndex((index) => Math.min(flatItems.length - 1, index + 1));
+        if (!isOpen) setIsOpen(true);
+        else setHighlighted(flatItems[(current + 1) % flatItems.length] ?? null);
         break;
       case 'ArrowUp':
+        if (!isOpen) return;
         event.preventDefault();
-        setFocusedIndex((index) => Math.max(0, index - 1));
+        setHighlighted(flatItems.at(current <= 0 ? -1 : current - 1) ?? null);
         break;
-      case 'Enter': {
+      case 'Enter':
+        // Enter that confirms an IME composition is the input method's; Safari flags that Enter
+        // only by keyCode 229.
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
         event.preventDefault();
-        const item = flatItems[focusedIndex];
-        if (item) selectItem(item);
+        if (!isOpen) setIsOpen(true);
+        else if (current >= 0) toggleItem(flatItems[current]);
         break;
-      }
       case 'Escape':
+        // A closed list leaves Escape to the panel around it.
+        if (!isOpen) return;
         event.preventDefault();
-        setIsOpen(false);
-        setSearchTerm('');
+        close();
         break;
     }
   }
 
+  const count = flatItems.length;
+  const countMessage = count === 0 ? 'No items found' : `${count} option${count === 1 ? '' : 's'}`;
+
   return (
-    <div
-      ref={hostRef}
-      id={id}
-      className={`custom-multi-select${isOpen ? ' custom-multi-select--open' : ''}${
-        disabled ? ' custom-multi-select--disabled' : ''
-      }`}
-    >
+    <div className={`custom-multi-select${isOpen ? ' custom-multi-select--open' : ''}`}>
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a larger mouse target for the text box, which has its own keys */}
       <div
         className="custom-multi-select__control"
-        onClick={toggleDropdown}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            toggleDropdown();
-          }
+        onMouseDown={(event) => {
+          if (event.target !== inputRef.current) event.preventDefault();
         }}
-        tabIndex={0}
-        role="combobox"
-        aria-expanded={isOpen}
-        aria-controls={`${id}-listbox`}
-        aria-label={placeholder}
+        onClick={onControlClick}
       >
-        {selected.length > 0 ? (
-          <div className="custom-multi-select__values">
-            {selected.map((item, index) => (
-              <div
-                className="custom-multi-select__value"
-                key={item['id'] ?? item['code'] ?? item['value'] ?? index}
+        <div className="custom-multi-select__values">
+          {selected.map((item, index) => (
+            <div
+              className="custom-multi-select__value"
+              key={item['id'] ?? item['code'] ?? item['value'] ?? index}
+            >
+              <span className="custom-multi-select__value-label">{getLabel(item)}</span>
+              {groupBy && item[groupBy] && (
+                <span className="custom-multi-select__value-group">({item[groupBy]})</span>
+              )}
+              <button
+                type="button"
+                className="custom-multi-select__value-remove"
+                onClick={removeWith(selected.filter((entry) => !sameOption(item, entry)))}
+                aria-label={`Remove ${fullLabel(item, bindLabel, groupBy)}`}
               >
-                <span className="custom-multi-select__value-label">{getLabel(item)}</span>
-                {groupBy && item[groupBy] && (
-                  <span className="custom-multi-select__value-group">({item[groupBy]})</span>
-                )}
-                <button
-                  type="button"
-                  className="custom-multi-select__value-remove"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onChange(selected.filter((entry) => !sameOption(item, entry)));
-                  }}
-                  aria-label={`Remove ${fullLabel(item, bindLabel, groupBy)}`}
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <span className="custom-multi-select__placeholder">{placeholder}</span>
-        )}
+                ×
+              </button>
+            </div>
+          ))}
+          <input
+            ref={inputRef}
+            id={id}
+            type="text"
+            role="combobox"
+            className="custom-multi-select__input"
+            autoComplete="off"
+            aria-autocomplete="list"
+            aria-expanded={isOpen}
+            aria-controls={listId}
+            aria-activedescendant={activeId}
+            placeholder={selected.length === 0 ? placeholder : undefined}
+            value={searchTerm}
+            onChange={(event) => {
+              setSearchTerm(event.target.value);
+              setHighlighted(null);
+              setIsOpen(true);
+            }}
+            onKeyDown={onKeyDown}
+            onBlur={close}
+          />
+        </div>
 
         {selected.length > 0 && (
           <button
             type="button"
             className="custom-multi-select__clear"
-            onClick={(event) => {
-              event.stopPropagation();
-              onChange([]);
-            }}
-            aria-label="Clear all selections"
+            onClick={removeWith([])}
+            aria-label={`Clear all ${label} selections`}
           >
             ×
           </button>
@@ -213,39 +245,25 @@ export function CustomMultiSelect({
         </span>
       </div>
 
-      {isOpen && (
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- keeps focus in the text box while the list is pressed or scrolled */}
+      <div
+        className="custom-multi-select__dropdown"
+        hidden={!isOpen}
+        onMouseDown={(event) => event.preventDefault()}
+      >
         <div
-          className="custom-multi-select__dropdown"
-          id={`${id}-listbox`}
+          id={listId}
           role="listbox"
-          aria-label={`Options for ${placeholder}`}
+          aria-multiselectable="true"
+          aria-label={`${label} options`}
+          // Chrome makes a scrolling box with nothing focusable inside a Tab stop of its own.
+          tabIndex={-1}
+          className="custom-multi-select__options"
         >
-          <div className="custom-multi-select__search-wrapper">
-            <input
-              type="text"
-              className="custom-multi-select__search"
-              value={searchTerm}
-              onChange={(event) => {
-                setSearchTerm(event.target.value);
-                setFocusedIndex(-1);
-              }}
-              onKeyDown={onKeyDown}
-              placeholder="Search..."
-              aria-label="Search options"
-              // eslint-disable-next-line jsx-a11y/no-autofocus -- focus moves into a panel the reader just opened, not on page load
-              autoFocus
-            />
-          </div>
-
-          <div className="custom-multi-select__options">
-            {filteredItems.length === 0 && (
-              <div className="custom-multi-select__no-results">No items found</div>
-            )}
-
-            {groupedItems.map((group) => {
-              if (group.items.length === 0) return null;
+          {isOpen &&
+            groupedItems.map((group) => {
               const heading = groupBy ? group.name : '';
-              const headingId = `${groupIdBase}-group-${String(group.name).replace(/[^\w-]/g, '_')}`;
+              const headingId = `${baseId}-group-${String(group.name).replace(/[^\w-]/g, '_')}`;
               return (
                 <div
                   key={group.name}
@@ -257,54 +275,57 @@ export function CustomMultiSelect({
                       {heading}
                     </div>
                   )}
-                  {group.items.map((item) => (
-                    <div
-                      key={item['id'] ?? item['code'] ?? item['value'] ?? getLabel(item)}
-                      className={`custom-multi-select__option${
-                        isSelected(item) ? ' custom-multi-select__option--selected' : ''
-                      }${flatItems[focusedIndex] === item ? ' custom-multi-select__option--focused' : ''}`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        selectItem(item);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          selectItem(item);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="option"
-                      aria-selected={isSelected(item)}
-                    >
-                      <span className="custom-multi-select__checkbox">
-                        {isSelected(item) && (
-                          <svg
-                            width="12"
-                            height="10"
-                            viewBox="0 0 12 10"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M1 5L4.5 8.5L11 1.5"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        )}
-                      </span>
-                      <span className="custom-multi-select__option-label">{getLabel(item)}</span>
-                    </div>
-                  ))}
+                  {group.items.map((item) => {
+                    const index = flatItems.indexOf(item);
+                    return (
+                      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- options never take focus; the text box handles their keys
+                      <div
+                        key={item['id'] ?? item['code'] ?? item['value'] ?? getLabel(item)}
+                        id={optionId(index)}
+                        className={`custom-multi-select__option${
+                          isSelected(item) ? ' custom-multi-select__option--selected' : ''
+                        }${index === current ? ' custom-multi-select__option--focused' : ''}`}
+                        onClick={() => toggleItem(item)}
+                        role="option"
+                        aria-selected={isSelected(item)}
+                      >
+                        <span className="custom-multi-select__checkbox">
+                          {isSelected(item) && (
+                            <svg
+                              width="12"
+                              height="10"
+                              viewBox="0 0 12 10"
+                              fill="none"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                d="M1 5L4.5 8.5L11 1.5"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          )}
+                        </span>
+                        <span className="custom-multi-select__option-label">{getLabel(item)}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })}
-          </div>
         </div>
-      )}
+        {count === 0 && (
+          // The live region below says the same words.
+          <div className="custom-multi-select__no-results" aria-hidden="true">
+            No items found
+          </div>
+        )}
+      </div>
+      <span className="visually-hidden" aria-live="polite">
+        {isOpen ? countMessage : ''}
+      </span>
     </div>
   );
 }

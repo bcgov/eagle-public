@@ -154,21 +154,6 @@
   background: var(--theme-gray-white);
 }
 
-/* The hollow dot at the planned decision. */
-.timeline-strip__planned::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -4px;
-  width: 8px;
-  height: 8px;
-  box-sizing: border-box;
-  border: 2px solid var(--theme-gray-80);
-  border-radius: 50%;
-  background: var(--theme-gray-white);
-  transform: translateY(-50%);
-}
-
 .timeline-strip__document {
   width: 6px;
   height: 6px;
@@ -219,7 +204,9 @@
   border-radius: 2px;
 }
 
-/* A certificate or substantial start is wider than its dot or diamonds; only those take the ring. */
+/* A certificate or substantial start is wider than its dot or diamonds; only those take the ring.
+   A ring round the 2px hook would read as a mark of its own. */
+.timeline-strip__box > .timeline-strip__hook.is-selected,
 .timeline-strip__box > .timeline-strip__certificate.is-selected,
 .timeline-strip__box > .timeline-strip__substantial-start.is-selected {
   outline: none;

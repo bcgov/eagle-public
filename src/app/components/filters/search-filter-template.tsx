@@ -68,9 +68,8 @@ export function SearchFilterTemplate({
   const seededFrom = useRef<FilterObject[] | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const trackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // A debounced search fires after the filter set and its values may have moved — the host loads
-  // filters asynchronously — so it reads both from here rather than from what the keystroke's
-  // handler closed over.
+  // The host loads filters asynchronously, so a debounced search reads the filters and values from
+  // here, not from the older ones its keystroke's handler closed over.
   const latestValues = useRef(values);
   const latestFilters = useRef(filters);
   // Records the search the track timer is waiting on, so leaving the page can still send it.
@@ -373,11 +372,14 @@ export function SearchFilterTemplate({
                     {filter.type === FilterType.MultiSelect && (
                       <div>
                         {filter.name && filter.name.length > 0 && (
-                          <span className="control-label font-weight-bold">{filter.name}</span>
+                          <label htmlFor={filter.id} className="control-label font-weight-bold">
+                            {filter.name}
+                          </label>
                         )}
                         <div className="form-group">
                           <CustomMultiSelect
-                            id={filter.name}
+                            id={filter.id}
+                            label={filter.name}
                             items={filter.filterDefinition.options ?? []}
                             selected={values[filter.id] ?? []}
                             bindLabel="name"

@@ -72,7 +72,10 @@ export function ProjlistFilters({ filters, updateFilters, regions, phases }: Pro
   useEffect(() => {
     if (!showFilters) return;
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.key !== 'Escape') return;
+      // A filter's open list closes first and claims its Escape.
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      // The project card on the map stays open on an Escape the panel used.
+      event.preventDefault();
       setFiltersOpen(false);
       toggleRef.current?.focus();
     }
@@ -159,6 +162,7 @@ export function ProjlistFilters({ filters, updateFilters, regions, phases }: Pro
               <div className="filter-select">
                 <CustomMultiSelect
                   id="type"
+                  label="Project Type"
                   bindLabel="name"
                   placeholder="Type Project Type"
                   items={PROJECT_TYPES}
@@ -174,6 +178,7 @@ export function ProjlistFilters({ filters, updateFilters, regions, phases }: Pro
               <div className="filter-select">
                 <CustomMultiSelect
                   id="region"
+                  label="Region"
                   bindLabel="name"
                   placeholder="Type Project Region"
                   items={regions}
@@ -189,6 +194,7 @@ export function ProjlistFilters({ filters, updateFilters, regions, phases }: Pro
               <div className="filter-select">
                 <CustomMultiSelect
                   id="phase"
+                  label="Project Phase"
                   bindLabel="name"
                   groupBy="legislation"
                   placeholder="Type Project Phase"

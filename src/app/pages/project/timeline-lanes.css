@@ -29,8 +29,20 @@
   /* gray-80, not the handoff's gray-70: the field's edge needs 3:1 against white. */
   border: 2px solid var(--theme-gray-80);
   border-radius: var(--layout-border-radius-medium);
-  font: var(--typography-regular-body);
+  font: var(--typography-regular-small-body);
   color: var(--typography-color-primary);
+}
+
+.timeline-search__input::placeholder {
+  color: var(--typography-color-secondary);
+  opacity: 1;
+}
+
+/* 16px on a phone: iOS zooms the page into a field with smaller text. */
+@media (max-width: 767.98px) {
+  .timeline-search__input {
+    font: var(--typography-regular-body);
+  }
 }
 
 .timeline-lanes__hidden {
@@ -258,6 +270,11 @@
   outline-offset: 2px;
 }
 
+/* A ring round a 2px stroke reads as a mark of its own; the list row shows the selection. */
+.timeline-lanes__mark--hook.timeline-lanes__mark--selected {
+  outline: none;
+}
+
 /* Lighter blue and tighter ring than selected, so the two stay apart; off while a pan or list-box drag moves. */
 @media (hover: hover) {
   .timeline-lanes__grid:not(.timeline-lanes__grid--moving)
@@ -280,6 +297,14 @@
 .timeline-lanes__mark--hook {
   z-index: 3;
   transform: translateX(-50%);
+}
+
+/* Before the shared mark and swatch rules, which round the swatches of round marks. */
+.timeline-lanes__swatch {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
 }
 
 .timeline-lanes__mark--phase {
@@ -557,6 +582,7 @@
   cursor: grabbing;
 }
 
+/* Unpainted: keeps a grab area at least 24px wide when the box covers only a few days. */
 .timeline-lanes__window-handle {
   position: absolute;
   top: 0;
@@ -564,7 +590,6 @@
   width: max(100%, 24px);
   height: 24px;
   transform: translateX(-50%);
-  background: color-mix(in srgb, var(--theme-primary-blue) 25%, transparent);
 }
 
 .timeline-lanes__legend {
@@ -581,13 +606,6 @@
   align-items: center;
   gap: 6px;
   font: var(--typography-regular-label);
-}
-
-.timeline-lanes__swatch {
-  display: inline-block;
-  width: 18px;
-  height: 10px;
-  border-radius: 2px;
 }
 
 .timeline-lanes__swatch--proponent {

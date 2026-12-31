@@ -496,10 +496,10 @@ const in2023 = { from: '2023-01-05', to: '2023-06-01' };
 const in2026 = { from: '2026-01-05', to: '2026-06-01' };
 
 describe('TimelineLanes drag hint', () => {
-  it('says the box scrolls the list on the whole life', () => {
+  it('says only how to zoom on the whole life, where a drag cannot pan', () => {
     renderLanes(CEDAR).rerender({ listWindow: in2023 });
 
-    expect(screen.getByText(/^Drag the box to scroll the list · Ctrl or/)).toBeInTheDocument();
+    expect(screen.getByText(/^Ctrl or/)).toBeInTheDocument();
   });
 
   it('says the box scrolls and the rest pans when zoomed', async () => {

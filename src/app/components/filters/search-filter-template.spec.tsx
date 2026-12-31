@@ -2,7 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { SearchFilterTemplate } from './search-filter-template';
-import { DateFilterDefinition, FilterObject, FilterType } from './filter-object';
+import {
+  DateFilterDefinition,
+  FilterObject,
+  FilterType,
+  MultiSelectDefinition,
+} from './filter-object';
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock('app/analytics/analytics', () => ({ track }));
@@ -336,6 +341,28 @@ describe('SearchFilterTemplate filter changes', () => {
         keywords: 'wa',
         filters: { datePostedStart: new Date('2024-01-01').toISOString() },
       }),
+    );
+  });
+
+  it('names each multi-select by its visible label and searches with the option picked', () => {
+    const { onSearch } = renderTemplate({
+      advancedFilters: true,
+      showAdvancedFilters: true,
+      filters: [
+        new FilterObject(
+          'documentAuthorType',
+          FilterType.MultiSelect,
+          'Document Author',
+          new MultiSelectDefinition([{ id: 'a1', name: 'Proponent' }]),
+        ),
+      ],
+    });
+
+    fireEvent.click(screen.getByLabelText('Document Author'));
+    fireEvent.click(screen.getByRole('option', { name: 'Proponent' }));
+
+    expect(onSearch).toHaveBeenCalledWith(
+      expect.objectContaining({ filters: { documentAuthorType: ['a1'] } }),
     );
   });
 

@@ -907,6 +907,40 @@ describe('projects page', () => {
     expect(toggle).toHaveFocus();
   });
 
+  it('closes only the open filter list on Escape, then the panel on a second one', async () => {
+    renderProjects();
+    await screen.findByText('Application Review');
+    const toggle = screen.getByRole('button', { name: /Filters/ });
+    await userEvent.click(toggle);
+    const region = screen.getByRole('combobox', { name: 'Region' });
+    await userEvent.click(region);
+
+    await userEvent.keyboard('{Escape}');
+    expect(region).toHaveAttribute('aria-expanded', 'false');
+    expect(region).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+  });
+
+  it('closes the Filters panel before the project card when both are open', async () => {
+    renderProjects();
+    await screen.findByText('Application Review');
+    await userEvent.click(cardFor('Cedar Quarry'));
+    await screen.findByTestId('map-popup');
+    const toggle = screen.getByRole('button', { name: /Filters/ });
+    await userEvent.click(toggle);
+
+    await userEvent.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('map-popup')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('map-popup')).toBeNull());
+  });
+
   it('shows skeleton cards until the projects arrive', async () => {
     let release: (() => void) | undefined;
     const gate = new Promise<void>((resolve) => {

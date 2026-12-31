@@ -5,6 +5,7 @@ import { renderAt } from '../../../test-utils';
 import { Project } from 'app/models/project';
 import { CommentPeriod } from 'app/models/commentperiod';
 import type { ProjectEngagement } from 'app/api/commentperiod';
+import { CustomMultiSelect } from 'app/components/filters/custom-multi-select';
 import { ProjDetailPopup } from './proj-detail-popup';
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
@@ -244,6 +245,38 @@ describe('ProjDetailPopup engagement banner', () => {
       'View project',
       expect.stringContaining('Share your thoughts'),
     ]);
+  });
+
+  it('stays open on the Escape that closes a filter list, and closes on the next one', async () => {
+    const onClose = vi.fn();
+    renderAt('/', [
+      {
+        path: '/',
+        element: (
+          <>
+            <label htmlFor="region">Region</label>
+            <CustomMultiSelect
+              id="region"
+              label="Region"
+              items={[]}
+              selected={[]}
+              onChange={vi.fn()}
+            />
+            <ProjDetailPopup project={new Project(BASE)} onClose={onClose} />
+          </>
+        ),
+      },
+    ]);
+    const region = screen.getByRole('combobox', { name: 'Region' });
+    await userEvent.click(region);
+    expect(region).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.keyboard('{Escape}');
+    expect(region).toHaveAttribute('aria-expanded', 'false');
+    expect(onClose).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('puts focus on the project heading when the map card opens without a banner', () => {

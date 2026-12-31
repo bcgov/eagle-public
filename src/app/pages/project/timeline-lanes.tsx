@@ -680,11 +680,8 @@ export function TimelineLanes({
         </span>
         <div className="timeline-lanes__controls">
           <p className="timeline-lanes__hint">
-            {windowStyle
-              ? zoomed
-                ? 'Drag the box to scroll, outside it to pan · '
-                : 'Drag the box to scroll the list · '
-              : zoomed && 'Drag to pan · '}
+            {zoomed &&
+              (windowStyle ? 'Drag the box to scroll, outside it to pan · ' : 'Drag to pan · ')}
             Ctrl or <span aria-hidden="true">⌘</span>
             <span className="timeline-lanes__hidden">Command</span> + scroll to zoom
           </p>

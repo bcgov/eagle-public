@@ -359,6 +359,18 @@ describe('TimelineList on a narrow screen', () => {
     ).toBeTruthy();
   });
 
+  it('gives a decided substantial start with no deadline its date once', () => {
+    narrowViewport();
+    const project = {
+      ...CERTIFIED_2002,
+      substantially: true,
+      substantiallyDate: '2012-03-12T07:00:00.000Z',
+    };
+    render(<Harness model={modelOf(project)} />);
+
+    expect(row(/^Substantial start/)).toHaveTextContent('Substantial start, Decided 12 Mar 2012');
+  });
+
   it('moves the details to the newly selected row', async () => {
     narrowViewport();
     const user = userEvent.setup();

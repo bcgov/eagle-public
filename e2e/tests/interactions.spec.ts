@@ -1,8 +1,9 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '../support/fixtures';
 import { escapeRe, projectsInView, ready, waitForNativePage } from '../support/helpers';
 
 /* Controls the route specs miss: sort columns, page size, map filters, header tab order.
-   The region test reads `.app-card__region`, which only this build has: run it locally. */
+   The region map test reads `.app-card__region`, which only this build has: run it locally. */
 
 const ROWS = '.display-grid__row';
 
@@ -52,7 +53,7 @@ test('@data the map region filter keeps only that region and syncs the URL', asy
   const unfiltered = projectsInView(await count.innerText());
 
   await page.getByRole('button', { name: /Filters/ }).click();
-  await page.locator('#region input, #region').first().click();
+  await page.locator('#region').click();
   const option = page.getByRole('option').first();
   const regionName = (await option.innerText()).trim();
   await option.click();
@@ -66,6 +67,77 @@ test('@data the map region filter keeps only that region and syncs the URL', asy
   await expect(regionCells.filter({ hasNotText: exactly })).toHaveCount(0);
   await expect.poll(async () => projectsInView(await count.innerText())).toBeLessThan(unfiltered);
 });
+
+test('@data the region filter works by keyboard alone, with no axe violations', async ({
+  page,
+}) => {
+  await page.goto('/projects');
+  await expect(page.locator('[data-testid="results-count"]')).toHaveText(/^[1-9]/, {
+    timeout: 60_000,
+  });
+  await page.getByRole('button', { name: /Filters/ }).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('combobox', { name: 'Project Type' })).toBeFocused();
+  // Chrome also puts a scrolling box in the Tab order, so the open list must not become a stop.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Tab');
+  const region = page.getByRole('combobox', { name: 'Region' });
+  await expect(region).toBeFocused();
+
+  await page.keyboard.type('pea');
+  const options = page.getByRole('listbox').getByRole('option');
+  await expect(options).toHaveText(['Peace']);
+  const peace = options.filter({ hasText: 'Peace' });
+  await page.keyboard.press('ArrowDown');
+  await expect(region).toHaveAttribute('aria-activedescendant', (await peace.getAttribute('id'))!);
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL((url) =>
+    /^[0-9a-f]{24}$/i.test(url.searchParams.get('regions') ?? ''),
+  );
+  await expect(region).toBeFocused();
+  await expect(peace).toHaveAttribute('aria-selected', 'true');
+  const results = await new AxeBuilder({ page })
+    .include('#applist-filters')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
+
+for (const [name, viewport] of [
+  ['390px', { width: 390, height: 844 }],
+  ['1440px', { width: 1440, height: 900 }],
+] as const) {
+  test(`@data the phase filter shows whole option names and 24px buttons at ${name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/projects');
+    await page.getByRole('button', { name: /Filters/ }).click();
+    await page.getByRole('combobox', { name: 'Project Phase' }).click();
+    const list = page.getByRole('listbox', { name: 'Project Phase options' });
+    // Longer than the control at both widths, so its chip is cut short.
+    const longest = list.getByRole('option', { name: /^Post Decision - Transfer of/ }).first();
+    await expect(longest).toBeVisible();
+    const cut = await list
+      .locator('.custom-multi-select__option-label')
+      .evaluateAll((labels) =>
+        labels.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+      );
+    expect(cut).toEqual([]);
+
+    await longest.click();
+    for (const button of [
+      page.getByRole('button', { name: /^Remove Post Decision - Transfer of/ }),
+      page.getByRole('button', { name: 'Clear all Project Phase selections' }),
+    ]) {
+      const box = await button.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(24);
+      expect(box?.height).toBeGreaterThanOrEqual(24);
+    }
+  });
+}
 
 /** The text content of whatever holds focus, whitespace collapsed; image alt text is not in it. */
 async function focusedName(page: Page): Promise<string> {

@@ -127,8 +127,9 @@ function describe(item: TimelineItem, model: TimelineModel) {
       const act = model.acts.find((one) => one.year === item.actYear);
       field('Act', actFull(item.actYear));
       if (act?.inForce) field('In force from', dayDate(act.inForce));
-      field('On this project', actOnProject(item.actYear, model));
-      field('Phases used', String(item.phasesUsed));
+      const standing = actOnProject(item.actYear, model);
+      // The only Act of a project is plainly the current one.
+      if (model.acts.length > 1 || standing !== 'Current Act') field('On this project', standing);
       // The certificate row and the post-certificate line stand for Post Decision.
       const rows = (act?.rows ?? []).map((one) =>
         one.row.name === POST_DECISION_ROW ? { ...one, onProject: true } : one,
@@ -248,7 +249,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
     }
     case 'branchStart': {
       field('Act', actFull(item.actYear));
-      field('Began', item.start ? dayDate(item.start) : 'Not dated', !item.start);
+      if (!item.start) field('Began', 'Not dated', true);
       const first = model.items.find(
         (one): one is CertificateItem => one.kind === 'certificate' && !one.branch,
       );
@@ -300,7 +301,9 @@ function describe(item: TimelineItem, model: TimelineModel) {
       field('Act', actFull(item.actYear));
       field('Received', dayDate(item.start));
       field('Status', WORK_STATUS_LABELS[item.status]);
-      field('Decision', workDecision(item), !item.decision && !item.endedWithoutDecision);
+      if (!item.open) {
+        field('Decision', workDecision(item), !item.decision && !item.endedWithoutDecision);
+      }
       if (item.end) {
         const took = span(item.start, item.end);
         field('Ended', took ? `${dayDate(item.end)} · took ${took}` : dayDate(item.end));
@@ -340,7 +343,7 @@ function describe(item: TimelineItem, model: TimelineModel) {
 function workDecision(work: Extract<TimelineItem, { kind: 'work' }>): string {
   if (work.decision) return work.decision === 'approved' ? 'Approved' : 'Refused';
   if (work.endedWithoutDecision) return 'Ended without a decision';
-  return work.open ? 'Not yet decided' : 'Not recorded';
+  return 'Not recorded';
 }
 
 /** The Documents page filtered to the phase tags of a phase's documents, or undefined for none. */
@@ -452,7 +455,9 @@ function DocumentList({
       </ul>
       {allHref && (
         <GoLink href={allHref} routeBase={routeBase}>
-          {counted ? `View all ${documents.length} documents` : 'View all documents'}
+          <span className="link-label">
+            {counted ? `View all ${documents.length} documents` : 'View all documents'}
+          </span>
           <span className="visually-hidden">: {context}</span>
           <i className="material-icons" aria-hidden="true">
             arrow_forward
@@ -526,7 +531,7 @@ export function TimelineDetails({
   const timeItems = split ? assessmentTime(model, item.branch) : [];
   const linkText = (
     <>
-      {link}
+      <span className="link-label">{link}</span>
       <span className="visually-hidden">: {context}</span>
       <i className="material-icons" aria-hidden="true">
         arrow_forward
@@ -536,7 +541,7 @@ export function TimelineDetails({
 
   return (
     <aside className="timeline-details" aria-label="Selected item">
-      <div>
+      <div className="timeline-details__head">
         <p className="timeline-details__kind">{kindOf(item)}</p>
         <div className="timeline-details__heading">
           <h3 className="timeline-details__title">{titleOf(item)}</h3>
