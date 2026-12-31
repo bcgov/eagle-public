@@ -12,7 +12,6 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 
 ## Accessibility
 
-- 2026-10-20 eagle-public: `components/filters/custom-multi-select.tsx` (project document tab filters, `search-filter-template.tsx`) is a div combobox without ARIA 1.2 structure. Rebuild it on a real input with `aria-activedescendant`.
 - 2026-10-20 eagle-public: Design decision: the gold active-tab underline (`src/assets/styles/components/tab-nav.css` `.nav-tabs .nav-link.active`) measures 1.72:1 against white, under the 3:1 non-text floor (WCAG 1.4.11).
 - 2026-10-20 eagle-public: Design decision: the guided-tour gold spotlight ring (`--theme-gold-90`, `components/display-grid/guided-tour.tsx:447`) measures 1.73:1 against white, under 3:1.
 - 2026-10-20 eagle-public: Design decision: the row checkbox is 16px (13px in the phone passage list), under the 24px target size; the grid tables share it.
