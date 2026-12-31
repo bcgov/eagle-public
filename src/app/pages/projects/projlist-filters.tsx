@@ -72,7 +72,8 @@ export function ProjlistFilters({ filters, updateFilters, regions, phases }: Pro
   useEffect(() => {
     if (!showFilters) return;
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.key !== 'Escape') return;
+      // A filter's open list closes first and claims its Escape.
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
       setFiltersOpen(false);
       toggleRef.current?.focus();
     }

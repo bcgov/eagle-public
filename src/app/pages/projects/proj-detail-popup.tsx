@@ -54,7 +54,8 @@ export function ProjDetailPopup({
     // The project name is read first; its description carries the banner's state and dates.
     headingRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeRef.current?.();
+      // A filter's open list on the same page closes first and claims its Escape.
+      if (event.key === 'Escape' && !event.defaultPrevented) closeRef.current?.();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {

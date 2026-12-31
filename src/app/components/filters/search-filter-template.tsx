@@ -373,11 +373,13 @@ export function SearchFilterTemplate({
                     {filter.type === FilterType.MultiSelect && (
                       <div>
                         {filter.name && filter.name.length > 0 && (
-                          <span className="control-label font-weight-bold">{filter.name}</span>
+                          <label htmlFor={filter.id} className="control-label font-weight-bold">
+                            {filter.name}
+                          </label>
                         )}
                         <div className="form-group">
                           <CustomMultiSelect
-                            id={filter.name}
+                            id={filter.id}
                             items={filter.filterDefinition.options ?? []}
                             selected={values[filter.id] ?? []}
                             bindLabel="name"

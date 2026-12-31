@@ -907,6 +907,24 @@ describe('projects page', () => {
     expect(toggle).toHaveFocus();
   });
 
+  it('closes only the open filter list on Escape, then the panel on a second one', async () => {
+    renderProjects();
+    await screen.findByText('Application Review');
+    const toggle = screen.getByRole('button', { name: /Filters/ });
+    await userEvent.click(toggle);
+    const region = screen.getByRole('combobox', { name: 'Region' });
+    await userEvent.click(region);
+
+    await userEvent.keyboard('{Escape}');
+    expect(region).toHaveAttribute('aria-expanded', 'false');
+    expect(region).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+  });
+
   it('shows skeleton cards until the projects arrive', async () => {
     let release: (() => void) | undefined;
     const gate = new Promise<void>((resolve) => {

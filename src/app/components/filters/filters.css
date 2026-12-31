@@ -101,6 +101,8 @@
   position: relative;
   width: 100%;
   max-width: 600px;
+  /* A long chip is cut short instead of widening the column past a phone screen. */
+  contain: inline-size;
 }
 
 .custom-multi-select__control {
@@ -108,7 +110,7 @@
   display: flex;
   align-items: center;
   min-height: 2.5rem;
-  padding: 0.375rem 2.5rem 0.375rem 0.75rem;
+  padding: 0.375rem 3.5rem 0.375rem 0.75rem;
   background-color: var(--bs-white);
   border: 1px solid var(--bc-gray-border);
   border-radius: 0.25rem;
@@ -127,10 +129,9 @@
   box-shadow: 0 0 0 0.2rem rgba(56, 89, 138, 0.25);
 }
 
-.custom-multi-select--disabled .custom-multi-select__control {
-  background-color: var(--bs-secondary-bg);
-  cursor: not-allowed;
-  opacity: 0.6;
+.custom-multi-select__control:has(.custom-multi-select__input:focus-visible) {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
 }
 
 .custom-multi-select__values {
@@ -186,9 +187,22 @@
   background-color: rgba(0, 0, 0, 0.15);
 }
 
-.custom-multi-select__placeholder {
+/* Two classes deep to outrank the global `input[type='text']` box; the control draws the box here. */
+.custom-multi-select .custom-multi-select__input {
+  flex: 1 1 4rem;
+  min-width: 4rem;
+  height: auto;
+  padding: 0;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.custom-multi-select .custom-multi-select__input::placeholder {
   color: var(--bs-secondary-color);
-  flex: 1;
 }
 
 .custom-multi-select__clear {
@@ -242,36 +256,13 @@
   border: 1px solid var(--bc-gray-border);
   border-radius: 0.25rem;
   box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.15);
-  max-height: 300px;
-  display: flex;
-  flex-direction: column;
-}
-
-.custom-multi-select__search-wrapper {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--bs-secondary-bg);
-}
-
-.custom-multi-select__search {
-  width: 100%;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--bc-gray-border);
-  border-radius: 0.25rem;
-  font-size: var(--bs-font-size-sm);
-  outline: none;
-  transition:
-    border-color 0.15s ease-in-out,
-    box-shadow 0.15s ease-in-out;
-}
-
-.custom-multi-select__search:focus {
-  border-color: var(--bc-blue-interactive);
-  box-shadow: 0 0 0 0.2rem rgba(56, 89, 138, 0.25);
 }
 
 .custom-multi-select__options {
   overflow-y: auto;
-  max-height: 250px;
+  max-height: 300px;
+  /* The sticky group header would cover an option scrolled to the top edge. */
+  scroll-padding-top: 2.5rem;
 }
 
 .custom-multi-select__no-results {
@@ -305,6 +296,11 @@
 .custom-multi-select__option:hover,
 .custom-multi-select__option--focused {
   background-color: var(--bc-gray-hover);
+}
+
+.custom-multi-select__option--focused {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
 }
 
 .custom-multi-select__checkbox {
