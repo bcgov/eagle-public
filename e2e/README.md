@@ -248,7 +248,7 @@ is applied, a keyword returning hits). Deselect with `yarn playwright test --gre
 | `tests/comment-period.spec.ts` | 4 | `/p/../cp/../details`, `/pn/../cp/../details`, no submission entry point |
 | `tests/routing.spec.ts` | 8 | 404 fallback, `/p/../cp/:id`, `/pn/../cp/:id`, `/search/content`, `/projects-list`, an Angular document search, a hash address, header nav; `/p/:id` and the other old list addresses are in `src/app/routes.spec.ts` |
 | `tests/gate.spec.ts` | 3 | the `ACCESS_GATE` curtain: wrong password, right password, focus and label |
-| `tests/interactions.spec.ts` | 5 | every sortable column, page-size picker, map region filter, header tab order |
+| `tests/interactions.spec.ts` | 7 | every sortable column, page-size picker, map region filter by mouse and by keyboard with axe, phase filter button sizes and option names at 390px and 1440px, header tab order |
 | `tests/css-scoping.spec.ts` | 13 | computed styles that a lost Angular view-encapsulation boundary broke in the port |
 | `tests/home-types.spec.ts` | 5 | home project-types band: type and sub-type drill-down, address and trail, Back, no overflow at 375px |
 | `tests/home-suggest.spec.ts` | 8 | home keyword suggestions: axe per record kind on phone and desktop, list placement over the search row |

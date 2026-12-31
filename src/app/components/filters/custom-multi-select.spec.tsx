@@ -26,6 +26,7 @@ function Field({ items = phases, groupBy = 'legislation', initial = [], onChange
       <label htmlFor="phase">Project Phase</label>
       <CustomMultiSelect
         id="phase"
+        label="Project Phase"
         items={items}
         selected={selected}
         groupBy={groupBy}
@@ -92,7 +93,13 @@ describe('CustomMultiSelect', () => {
   });
 
   it('keeps a chip on its own node when an earlier chip is removed', () => {
-    const props = { id: 'phase', items: phases, groupBy: 'legislation', onChange: vi.fn() };
+    const props = {
+      id: 'phase',
+      label: 'Project Phase',
+      items: phases,
+      groupBy: 'legislation',
+      onChange: vi.fn(),
+    };
     const { rerender } = render(<CustomMultiSelect {...props} selected={[phases[0], phases[1]]} />);
     const chip = screen.getByText('Early Engagement').closest('.custom-multi-select__value');
 
@@ -118,7 +125,7 @@ describe('CustomMultiSelect', () => {
     const onChange = vi.fn();
     render(<Field initial={[phases[0], phases[2]]} onChange={onChange} />);
 
-    await user.click(screen.getByRole('button', { name: 'Clear all selections' }));
+    await user.click(screen.getByRole('button', { name: 'Clear all Project Phase selections' }));
 
     expect(onChange).toHaveBeenCalledWith([]);
     expect(box()).toHaveFocus();
@@ -157,7 +164,9 @@ describe('CustomMultiSelect', () => {
     expect(box()).toHaveAttribute('aria-expanded', 'true');
 
     await user.tab();
-    expect(screen.getByRole('button', { name: 'Clear all selections' })).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Clear all Project Phase selections' }),
+    ).toHaveFocus();
     expect(box()).toHaveAttribute('aria-expanded', 'false');
     expect(optionNames()).toEqual([]);
     await user.tab();
@@ -171,7 +180,10 @@ describe('CustomMultiSelect', () => {
 
     await user.keyboard('{ArrowDown}');
     const options = screen.getAllByRole('option');
-    expect(screen.getByRole('listbox')).toHaveAttribute('id', box().getAttribute('aria-controls'));
+    expect(screen.getByRole('listbox', { name: 'Project Phase options' })).toHaveAttribute(
+      'id',
+      box().getAttribute('aria-controls'),
+    );
     expect(activeOption()).toBeNull();
 
     await user.keyboard('{ArrowDown}');

@@ -925,6 +925,22 @@ describe('projects page', () => {
     expect(toggle).toHaveFocus();
   });
 
+  it('closes the Filters panel before the project card when both are open', async () => {
+    renderProjects();
+    await screen.findByText('Application Review');
+    await userEvent.click(cardFor('Cedar Quarry'));
+    await screen.findByTestId('map-popup');
+    const toggle = screen.getByRole('button', { name: /Filters/ });
+    await userEvent.click(toggle);
+
+    await userEvent.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('map-popup')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('map-popup')).toBeNull());
+  });
+
   it('shows skeleton cards until the projects arrive', async () => {
     let release: (() => void) | undefined;
     const gate = new Promise<void>((resolve) => {

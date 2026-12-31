@@ -255,7 +255,13 @@ describe('ProjDetailPopup engagement banner', () => {
         element: (
           <>
             <label htmlFor="region">Region</label>
-            <CustomMultiSelect id="region" items={[]} selected={[]} onChange={vi.fn()} />
+            <CustomMultiSelect
+              id="region"
+              label="Region"
+              items={[]}
+              selected={[]}
+              onChange={vi.fn()}
+            />
             <ProjDetailPopup project={new Project(BASE)} onClose={onClose} />
           </>
         ),

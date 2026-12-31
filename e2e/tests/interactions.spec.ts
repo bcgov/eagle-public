@@ -105,6 +105,40 @@ test('@data the region filter works by keyboard alone, with no axe violations', 
   expect(results.violations).toEqual([]);
 });
 
+for (const [name, viewport] of [
+  ['390px', { width: 390, height: 844 }],
+  ['1440px', { width: 1440, height: 900 }],
+] as const) {
+  test(`@data the phase filter shows whole option names and 24px buttons at ${name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/projects');
+    await page.getByRole('button', { name: /Filters/ }).click();
+    await page.getByRole('combobox', { name: 'Project Phase' }).click();
+    const list = page.getByRole('listbox', { name: 'Project Phase options' });
+    // Longer than the control at both widths, so its chip is cut short.
+    const longest = list.getByRole('option', { name: /^Post Decision - Transfer of/ }).first();
+    await expect(longest).toBeVisible();
+    const cut = await list
+      .locator('.custom-multi-select__option-label')
+      .evaluateAll((labels) =>
+        labels.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent),
+      );
+    expect(cut).toEqual([]);
+
+    await longest.click();
+    for (const button of [
+      page.getByRole('button', { name: /^Remove Post Decision - Transfer of/ }),
+      page.getByRole('button', { name: 'Clear all Project Phase selections' }),
+    ]) {
+      const box = await button.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(24);
+      expect(box?.height).toBeGreaterThanOrEqual(24);
+    }
+  });
+}
+
 /** The text content of whatever holds focus, whitespace collapsed; image alt text is not in it. */
 async function focusedName(page: Page): Promise<string> {
   return page.evaluate(() =>

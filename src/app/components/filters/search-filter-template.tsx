@@ -379,6 +379,7 @@ export function SearchFilterTemplate({
                         <div className="form-group">
                           <CustomMultiSelect
                             id={filter.id}
+                            label={filter.name}
                             items={filter.filterDefinition.options ?? []}
                             selected={values[filter.id] ?? []}
                             bindLabel="name"

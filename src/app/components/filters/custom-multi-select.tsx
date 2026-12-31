@@ -13,6 +13,8 @@ export type CustomMultiSelectOption = Record<string, any>;
 interface CustomMultiSelectProps {
   /** The text box takes this id, so the field's `<label htmlFor>` names it. */
   id: string;
+  /** The field's visible label, which names its list and its clear button. */
+  label: string;
   items: CustomMultiSelectOption[];
   selected: CustomMultiSelectOption[];
   bindLabel?: string;
@@ -41,6 +43,7 @@ function fullLabel(item: CustomMultiSelectOption, bindLabel: string, groupBy: st
  */
 export function CustomMultiSelect({
   id,
+  label,
   items,
   selected,
   bindLabel = 'label',
@@ -215,7 +218,7 @@ export function CustomMultiSelect({
             type="button"
             className="custom-multi-select__clear"
             onClick={removeWith([])}
-            aria-label="Clear all selections"
+            aria-label={`Clear all ${label} selections`}
           >
             ×
           </button>
@@ -252,7 +255,7 @@ export function CustomMultiSelect({
           id={listId}
           role="listbox"
           aria-multiselectable="true"
-          aria-label={`Options for ${placeholder}`}
+          aria-label={`${label} options`}
           // Chrome makes a scrolling box with nothing focusable inside a Tab stop of its own.
           tabIndex={-1}
           className="custom-multi-select__options"
