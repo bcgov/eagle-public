@@ -200,6 +200,10 @@ environment:
   there is no global list to sort. Tests branch on whether it is open. **No test ever submits a
   comment.**
 
+`tests/timeline-states.spec.ts` reads no live data. It answers every DEMI read from the made-up
+projects in `fixtures/timeline-states/` and holds the clock at 26 October 2026. Its screenshots go
+to `test-results/`, and nothing compares them.
+
 ## Comparing two environments
 
 Three tools under `tools/` dump one environment so two dumps can be diffed. All three take
@@ -244,11 +248,12 @@ is applied, a keyword returning hits). Deselect with `yarn playwright test --gre
 | `tests/comment-period.spec.ts` | 4 | `/p/../cp/../details`, `/pn/../cp/../details`, no submission entry point |
 | `tests/routing.spec.ts` | 8 | 404 fallback, `/p/../cp/:id`, `/pn/../cp/:id`, `/search/content`, `/projects-list`, an Angular document search, a hash address, header nav; `/p/:id` and the other old list addresses are in `src/app/routes.spec.ts` |
 | `tests/gate.spec.ts` | 3 | the `ACCESS_GATE` curtain: wrong password, right password, focus and label |
-| `tests/interactions.spec.ts` | 4 | every sortable column, page-size picker, map region filter, header tab order |
+| `tests/interactions.spec.ts` | 5 | every sortable column, page-size picker, map region filter, header tab order |
 | `tests/css-scoping.spec.ts` | 13 | computed styles that a lost Angular view-encapsulation boundary broke in the port |
 | `tests/home-types.spec.ts` | 5 | home project-types band: type and sub-type drill-down, address and trail, Back, no overflow at 375px |
 | `tests/home-suggest.spec.ts` | 8 | home keyword suggestions: axe per record kind on phone and desktop, list placement over the search row |
 | `tests/project-timeline.spec.ts` | 28 | Timeline tab: rail link, row keys, `?item=`, lanes and list-box drag, mark hover, mini-map, phase document links, tab scroll and restore, Act-transition note, phone inline details, lanes heading years, axe |
+| `tests/timeline-states.spec.ts` | 21 | Timeline tab on three made-up projects (second assessment, planned dates under the 2018 Act, 1996 Act) at 1440px and 390px: rows, statuses, planned tags, lanes, axe, nothing cut off at the sides on a phone |
 | `tests/page-layout.spec.ts` | 71 | content and footer under the header at each width, opening band, project band and trail, home columns, header row and title |
 | `tests/link-icons.spec.ts` | 2 | icons inside links: update card file icon colour, new-tab icon kept on its text's line at 330px |
 | `tests/normalize-url.spec.ts` | 3 | the baseline URL normaliser on `ids=` lists, paged full reads and page size; no browser |
