@@ -31,3 +31,4 @@ The app has no fallback to eagle-api, so each line blocks the cutover unless it 
 
 - 2026-10-20 eagle-public: `config/config.ts:216,220`: `surveyUrl()` and `showSurveyBanner()` have no consumer. Decide if the survey returns; if not, delete both and the `SURVEY_URL` and `SHOW_SURVEY_BANNER` keys.
 - 2026-11-02 eagle-public: `e2e/tests/page-layout.spec.ts`: move the `ready(page, 500)` calls to a locator, then delete the number branch of `ready()` in `e2e/support/helpers.ts`.
+- 2026-12-30 eagle-public: Timeline parity left: Care and Maintenance cell, 1996 undated span and its key entry, 1996 step names, Substantial start order against Today, lanes heading year; each needs the timeline model. blocked on Daniel: build which?
