@@ -163,6 +163,23 @@ describe('routes', () => {
     expect(response.headers.get('Location')).toBe(`/p/abc/${to}?search=fish`);
   });
 
+  // Matched through the router, which decodes the params the loaders rebuild a path from.
+  it.each([
+    { from: '/pn/a%3Fb%23c/cp/d%3Fe%23f', to: '/pn/a%3Fb%23c/cp/d%3Fe%23f/details' },
+    { from: '/pn/a%3Fb%23c', to: '/pn/a%3Fb%23c/overview' },
+    { from: '/p/a%3Fb%23c/cp/d%3Fe%23f', to: '/p/a%3Fb%23c/cp/d%3Fe%23f/details' },
+    { from: '/p/a%3Fb%23c', to: '/p/a%3Fb%23c/overview' },
+    { from: '/p/a%3Fb%23c/certificates', to: '/p/a%3Fb%23c/documents/certificates' },
+    { from: '/p/a%3Fb%23c/commenting', to: '/p/a%3Fb%23c/engagement' },
+  ])('keeps an id holding ? and # encoded when $from redirects', async ({ from, to }) => {
+    const leaf = matchRoutes(routes, from)!.at(-1)!;
+    const response = await (leaf.route.loader as any)({
+      params: leaf.params,
+      request: new Request(`http://localhost${from}`),
+    });
+    expect(response.headers.get('Location')).toBe(to);
+  });
+
   // ContentTabRoute sends any path with a rest, or a segment no extended page owns, to Overview;
   // its own specs prove that. Here: these paths reach it, not a tab or the home redirect.
   it.each([

@@ -89,10 +89,8 @@ export function Modal({
   }, [open]);
 
   return (
-    /* eslint-disable-next-line jsx-a11y/no-redundant-roles -- the parity gate and the e2e walk resolve dialogs through a `[role="dialog"]` selector */
     <dialog
       ref={dialog}
-      role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
       tabIndex={-1}

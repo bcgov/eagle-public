@@ -3,7 +3,7 @@ import { ready, latestCommentPeriod, searchFixture } from '../support/helpers';
 
 /** The record-type pill the page is showing, whichever label that type carries. */
 function activePill(page: import('@playwright/test').Page) {
-  return page.locator('[data-tour="types"] button[aria-pressed="true"]');
+  return page.locator('[data-tour="types"]').getByRole('radio', { checked: true });
 }
 
 test('an unknown route falls back to the home page', async ({ page }) => {
